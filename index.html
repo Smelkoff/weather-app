@@ -2,614 +2,725 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Погода">
-<title>Погода — Apple, Gismeteo, Яндекс</title>
+<meta name="apple-mobile-web-app-title" content="Погода 3x">
+<title>Погода 3x — Apple · Gismeteo · Яндекс</title>
 <style>
-  :root {
-    --bg-grad: linear-gradient(160deg, #1b2845 0%, #274060 45%, #3b6998 100%);
-    --glass-bg: rgba(255, 255, 255, 0.14);
-    --glass-border: rgba(255, 255, 255, 0.24);
-    --glass-dark: rgba(15, 23, 42, 0.45);
-    --text-main: #ffffff;
-    --text-sub: rgba(255, 255, 255, 0.72);
-    --accent: #60a5fa;
-    --warn-bg: rgba(245, 158, 11, 0.22);
-    --warn-border: rgba(245, 158, 11, 0.55);
-    --ok-bg: rgba(16, 185, 129, 0.2);
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-    background: var(--bg-grad);
-    background-attachment: fixed;
-    color: var(--text-main);
-    min-height: 100vh;
-    padding-top: env(safe-area-inset-top, 20px);
-    padding-bottom: calc(88px + env(safe-area-inset-bottom, 16px));
-    overflow-x: hidden;
-  }
-  .container { max-width: 540px; margin: 0 auto; padding: 14px 16px; }
-  
-  /* Header */
-  .top-bar {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 14px;
-  }
-  .city-info h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.4px; }
-  .city-info p { font-size: 13px; color: var(--text-sub); margin-top: 2px; }
-  .btn-icon {
-    width: 40px; height: 40px; border-radius: 50%;
-    background: var(--glass-bg); border: 1px solid var(--glass-border);
-    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-    color: #fff; display: flex; align-items: center; justify-content: center;
-    cursor: pointer; font-size: 18px;
-  }
-  .btn-icon:active { transform: scale(0.94); }
+:root{
+  --bg1:#0b132b;--bg2:#1c2541;--bg3:#3a506b;
+  --glass:rgba(255,255,255,0.12);
+  --glass-hi:rgba(255,255,255,0.22);
+  --border:rgba(255,255,255,0.28);
+  --text:#ffffff;--muted:rgba(255,255,255,0.7);
+  --c-apple:#38bdf8;--c-gis:#34d399;--c-ya:#fbbf24;--c-avg:#ffffff;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif}
+body{
+  min-height:100vh;color:var(--text);background:linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3));
+  overflow-x:hidden;padding:env(safe-area-inset-top) 16px calc(98px + env(safe-area-inset-bottom));
+  transition:background 1.2s ease;
+}
+body.theme-clear{--bg1:#0f2027;--bg2:#203a43;--bg3:#2c5364}
+body.theme-sun{--bg1:#1e3c72;--bg2:#2a5298;--bg3:#4a77b5}
+body.theme-rain{--bg1:#141e30;--bg2:#243b55;--bg3:#1f2f46}
+body.theme-snow{--bg1:#1c2833;--bg2:#2e4053;--bg3:#566573}
 
-  /* Status Banner */
-  .status-banner {
-    padding: 10px 14px; border-radius: 16px; font-size: 12.5px; line-height: 1.4;
-    margin-bottom: 14px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--glass-border); background: var(--glass-bg);
-    display: flex; align-items: flex-start; gap: 9px;
-  }
-  .status-banner.fallback { background: var(--warn-bg); border-color: var(--warn-border); }
-  .status-banner.direct { background: var(--ok-bg); border-color: rgba(16, 185, 129, 0.45); }
-  .status-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
-  .fallback .status-dot { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
-  .direct .status-dot { background: #34d399; box-shadow: 0 0 8px #34d399; }
+.orbs{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+.orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.45;animation:float 16s infinite alternate ease-in-out}
+.orb1{width:280px;height:280px;background:#38bdf8;top:-60px;left:-60px}
+.orb2{width:320px;height:320px;background:#818cf8;bottom:10%;right:-80px;animation-delay:-5s}
+.orb3{width:220px;height:220px;background:#f472b6;top:42%;left:25%;animation-delay:-10s}
+@keyframes float{0%{transform:translate(0,0) scale(1)}100%{transform:translate(30px,-40px) scale(1.15)}}
 
-  /* Glass Cards */
-  .card {
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    border-radius: 22px;
-    padding: 18px;
-    margin-bottom: 14px;
-    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.14);
-  }
-  .card-title {
-    font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px;
-    color: var(--text-sub); margin-bottom: 12px; font-weight: 600;
-  }
+#fx-canvas{position:fixed;inset:0;z-index:-1;pointer-events:none}
 
-  /* Hero Weather */
-  .hero { text-align: center; padding: 12px 0 18px; }
-  .source-badge {
-    display: inline-block; padding: 4px 12px; border-radius: 99px;
-    background: rgba(255,255,255,0.16); font-size: 12px; font-weight: 600; margin-bottom: 8px;
-  }
-  .temp-big { font-size: 76px; font-weight: 200; line-height: 1; letter-spacing: -3px; }
-  .condition-text { font-size: 18px; font-weight: 500; margin-top: 6px; }
-  .feels-like { font-size: 14px; color: var(--text-sub); margin-top: 4px; }
+.glass{
+  background:var(--glass);
+  backdrop-filter:blur(28px) saturate(190%);
+  -webkit-backdrop-filter:blur(28px) saturate(190%);
+  border:1px solid var(--border);
+  box-shadow:0 12px 32px rgba(0,0,0,0.28),inset 0 1px 1px rgba(255,255,255,0.38);
+  border-radius:24px;
+}
+.header{display:flex;justify-content:space-between;align-items:center;padding:12px 4px 8px}
+.city-title{font-size:22px;font-weight:700;letter-spacing:-0.4px;display:flex;align-items:center;gap:6px}
+.sub-time{font-size:12px;color:var(--muted);margin-top:2px}
+.icon-btn{
+  width:40px;height:40px;border-radius:50%;border:1px solid var(--border);
+  background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  color:#fff;font-size:18px;display:grid;place-items:center;cursor:pointer;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,0.35);transition:transform .15s;
+}
+.icon-btn:active{transform:scale(0.92)}
 
-  /* Metrics Grid */
-  .metrics-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
-  }
-  .metric-box {
-    background: rgba(255,255,255,0.08); border-radius: 16px; padding: 12px; text-align: center;
-  }
-  .metric-label { font-size: 11px; color: var(--text-sub); margin-bottom: 4px; }
-  .metric-val { font-size: 16px; font-weight: 600; }
+.notice{
+  margin:8px 0 14px;padding:10px 14px;border-radius:16px;font-size:12px;line-height:1.4;
+  background:rgba(251,191,36,0.16);border:1px solid rgba(251,191,36,0.45);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  display:flex;gap:8px;align-items:flex-start;
+}
+.notice.ok{background:rgba(52,211,153,0.15);border-color:rgba(52,211,153,0.4)}
 
-  /* Hourly Scroll */
-  .hourly-scroll {
-    display: flex; gap: 14px; overflow-x: auto; padding-bottom: 4px;
-    scrollbar-width: none;
-  }
-  .hourly-scroll::-webkit-scrollbar { display: none; }
-  .hour-item {
-    min-width: 56px; text-align: center; background: rgba(255,255,255,0.08);
-    border-radius: 14px; padding: 10px 6px;
-  }
-  .hour-time { font-size: 12px; color: var(--text-sub); }
-  .hour-icon { font-size: 20px; margin: 6px 0; }
-  .hour-temp { font-size: 15px; font-weight: 600; }
+.view{display:none;animation:fadeIn .28s ease}
+.view.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 
-  /* Daily List */
-  .day-row {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1);
-  }
-  .day-row:last-child { border-bottom: none; padding-bottom: 0; }
-  .day-name { width: 95px; font-size: 15px; font-weight: 500; }
-  .day-icon { font-size: 18px; }
-  .day-temps { display: flex; gap: 12px; font-size: 15px; }
-  .temp-min { color: var(--text-sub); }
-  .temp-max { font-weight: 600; }
+.hero{text-align:center;padding:22px 16px;margin-bottom:14px}
+.hero-badge{display:inline-block;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:600;background:rgba(255,255,255,0.15);margin-bottom:8px}
+.hero-temp{font-size:76px;font-weight:200;line-height:1;letter-spacing:-3px;margin:4px 0}
+.hero-desc{font-size:17px;font-weight:500;margin-bottom:4px}
+.hero-range{font-size:14px;color:var(--muted)}
 
-  /* Summary Comparison */
-  .compare-row {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 12px; background: rgba(255,255,255,0.08); border-radius: 14px;
-    margin-bottom: 8px;
-  }
-  .compare-row:last-child { margin-bottom: 0; }
-  .comp-left { display: flex; flex-direction: column; }
-  .comp-name { font-weight: 600; font-size: 15px; }
-  .comp-sub { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
-  .comp-right { text-align: right; }
-  .comp-temp { font-size: 20px; font-weight: 700; }
-  .diff-badge {
-    display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 8px;
-    background: rgba(255,255,255,0.16); margin-top: 3px;
-  }
+.card{padding:16px;margin-bottom:14px}
+.card-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
 
-  /* Bottom Tab Bar */
-  .tab-bar {
-    position: fixed; bottom: 0; left: 0; right: 0;
-    background: rgba(18, 28, 48, 0.78);
-    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
-    border-top: 1px solid rgba(255,255,255,0.18);
-    display: flex; justify-content: space-around;
-    padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 10px));
-    z-index: 100;
-  }
-  .tab-btn {
-    background: none; border: none; color: var(--text-sub);
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
-    font-size: 11px; font-weight: 500; cursor: pointer; flex: 1;
-    padding: 4px 0; transition: color 0.2s;
-  }
-  .tab-btn.active { color: #ffffff; font-weight: 600; }
-  .tab-icon { font-size: 20px; }
+.hourly-scroll{display:flex;gap:14px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.hourly-scroll::-webkit-scrollbar{display:none}
+.h-item{min-width:54px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px}
+.h-time{color:var(--muted);font-size:12px}
+.h-ico{font-size:20px}
+.h-temp{font-weight:600;font-size:15px}
 
-  /* Settings Modal */
-  .modal-overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    display: none; align-items: flex-end; justify-content: center; z-index: 200;
-  }
-  .modal-overlay.open { display: flex; }
-  .modal-sheet {
-    width: 100%; max-width: 540px; background: #1e293b;
-    border-top-left-radius: 26px; border-top-right-radius: 26px;
-    border-top: 1px solid var(--glass-border);
-    padding: 20px 20px calc(24px + env(safe-area-inset-bottom, 16px));
-    max-height: 88vh; overflow-y: auto;
-  }
-  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-  .modal-header h2 { font-size: 19px; }
-  .seg-control {
-    display: flex; background: rgba(255,255,255,0.1); border-radius: 12px; padding: 3px; margin-bottom: 14px;
-  }
-  .seg-btn {
-    flex: 1; padding: 9px; border: none; background: none; color: var(--text-sub);
-    font-size: 13px; font-weight: 600; border-radius: 10px; cursor: pointer;
-  }
-  .seg-btn.active { background: rgba(255,255,255,0.22); color: #fff; }
-  .search-box { display: flex; gap: 8px; margin-bottom: 10px; }
-  .search-input {
-    flex: 1; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--glass-border);
-    background: rgba(255,255,255,0.1); color: #fff; font-size: 15px; outline: none;
-  }
-  .search-btn {
-    padding: 0 16px; border-radius: 12px; border: none; background: var(--accent);
-    color: #fff; font-weight: 600; cursor: pointer;
-  }
-  .city-results { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-  .city-option {
-    padding: 10px 12px; background: rgba(255,255,255,0.08); border-radius: 10px;
-    cursor: pointer; font-size: 14px;
-  }
-  .server-status-list { font-size: 13px; display: flex; flex-direction: column; gap: 8px; }
-  .srv-item {
-    display: flex; justify-content: space-between; padding: 9px 12px;
-    background: rgba(255,255,255,0.06); border-radius: 10px;
-  }
-  .loader { text-align: center; padding: 50px 0; color: var(--text-sub); font-size: 15px; }
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.metric-box{padding:14px}
+.m-lbl{font-size:11px;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:6px}
+.m-val{font-size:22px;font-weight:600}
+.m-sub{font-size:12px;color:var(--muted);margin-top:4px}
+
+.day-row{display:grid;grid-template-columns:72px 32px 42px 1fr 34px;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.1)}
+.day-row:last-child{border-bottom:none;padding-bottom:0}
+.day-name{font-size:14px;font-weight:500}
+.day-pop{font-size:11px;color:#7dd3fc;text-align:center}
+.t-min{font-size:13px;color:var(--muted);text-align:right}
+.t-max{font-size:13px;font-weight:600}
+.bar-bg{height:5px;border-radius:99px;background:rgba(255,255,255,0.14);position:relative;overflow:hidden}
+.bar-fill{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#fbbf24,#f97316)}
+
+/* Summary specific */
+.chart-wrap{position:relative;width:100%;height:175px;margin-top:8px;touch-action:none}
+svg.chart{width:100%;height:100%;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;margin-bottom:8px}
+.leg-item{display:flex;align-items:center;gap:5px}
+.dot{width:8px;height:8px;border-radius:50%}
+.scrub-tip{
+  background:rgba(15,23,42,0.82);border:1px solid rgba(255,255,255,0.25);
+  border-radius:12px;padding:6px 10px;font-size:11px;margin-bottom:8px;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;
+}
+
+.dev-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.1)}
+.dev-row:last-child{border-bottom:none}
+.pill{padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600}
+.pill-warm{background:rgba(251,146,60,0.25);color:#fdba74}
+.pill-cold{background:rgba(56,189,248,0.25);color:#7dd3fc}
+.pill-ok{background:rgba(52,211,153,0.25);color:#6ee7b7}
+
+.sum-day{padding:11px 0;border-bottom:1px solid rgba(255,255,255,0.1)}
+.sum-day:last-child{border-bottom:none}
+.sum-day-top{display:grid;grid-template-columns:80px 30px 44px 1fr 36px;align-items:center;gap:6px}
+.sum-badges{display:flex;gap:6px;margin-top:6px;font-size:11px;color:var(--muted)}
+.s-badge{background:rgba(255,255,255,0.09);padding:2px 7px;border-radius:8px}
+
+/* Liquid Glass Dock */
+.dock{
+  position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));
+  height:66px;border-radius:33px;padding:5px;
+  background:rgba(20,28,48,0.55);
+  backdrop-filter:blur(34px) saturate(220%);-webkit-backdrop-filter:blur(34px) saturate(220%);
+  border:1px solid rgba(255,255,255,0.3);
+  box-shadow:0 16px 40px rgba(0,0,0,0.45),inset 0 1px 1px rgba(255,255,255,0.4);
+  display:grid;grid-template-columns:repeat(4,1fr);z-index:50;
+}
+.dock-pill{
+  position:absolute;top:5px;bottom:5px;left:5px;width:calc(25% - 2.5px);
+  border-radius:28px;background:rgba(255,255,255,0.2);
+  border:1px solid rgba(255,255,255,0.35);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,0.5),0 4px 12px rgba(0,0,0,0.2);
+  transition:transform .34s cubic-bezier(.22,1.15,.36,1);pointer-events:none;
+}
+.tab-btn{
+  position:relative;z-index:2;background:none;border:none;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-size:11px;font-weight:600;cursor:pointer;transition:color .2s;
+}
+.tab-btn.active{color:#fff}
+.tab-ico{font-size:18px;line-height:1.1}
+
+/* Modal */
+.modal{
+  position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.6);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  display:none;align-items:flex-end;justify-content:center;padding:16px;
+}
+.modal.open{display:flex}
+.modal-card{width:100%;max-width:460px;padding:20px;margin-bottom:env(safe-area-inset-bottom)}
+.row-between{display:flex;justify-content:space-between;align-items:center;margin:12px 0}
+input[type="text"]{
+  width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--border);
+  background:rgba(255,255,255,0.12);color:#fff;font-size:15px;outline:none;margin-top:8px;
+}
+input::placeholder{color:rgba(255,255,255,0.5)}
+.btn{
+  width:100%;padding:12px;border-radius:14px;border:none;font-size:15px;font-weight:600;
+  background:#fff;color:#0f172a;cursor:pointer;margin-top:10px;
+}
+.btn-sec{background:rgba(255,255,255,0.16);color:#fff;border:1px solid var(--border)}
+.sug-list{margin-top:8px;max-height:150px;overflow-y:auto}
+.sug-item{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.08);margin-bottom:6px;font-size:14px;cursor:pointer}
+.loader{text-align:center;padding:60px 20px;font-size:15px;color:var(--muted)}
 </style>
 </head>
 <body>
+<div class="orbs"><div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div></div>
+<canvas id="fx-canvas"></canvas>
 
-<div class="container">
-  <div class="top-bar">
-    <div class="city-info">
-      <h1 id="cityName">Определение...</h1>
-      <p id="updateTime">Загрузка данных</p>
-    </div>
-    <div style="display:flex; gap:8px;">
-      <button class="btn-icon" onclick="refreshAll()" title="Обновить">↻</button>
-      <button class="btn-icon" onclick="openSettings()" title="Настройки">⚙️</button>
-    </div>
+<div class="header">
+  <div>
+    <div class="city-title"><span id="loc-icon">📍</span><span id="city-name">Определение...</span></div>
+    <div class="sub-time" id="upd-time">Загрузка метеоданных...</div>
   </div>
-
-  <div id="statusBanner" class="status-banner" style="display:none;">
-    <div class="status-dot"></div>
-    <div id="statusText"></div>
-  </div>
-
-  <div id="mainContent">
-    <div class="loader">Получаем сводку с серверов...</div>
-  </div>
+  <button class="icon-btn" onclick="openSettings()" aria-label="Настройки">⚙️</button>
 </div>
 
-<!-- Bottom Tab Bar -->
-<nav class="tab-bar">
-  <button class="tab-btn active" data-tab="apple" onclick="switchTab('apple')">
-    <span class="tab-icon"></span>
-    <span>Apple</span>
-  </button>
-  <button class="tab-btn" data-tab="gismeteo" onclick="switchTab('gismeteo')">
-    <span class="tab-icon">🌤️</span>
-    <span>Gismeteo</span>
-  </button>
-  <button class="tab-btn" data-tab="yandex" onclick="switchTab('yandex')">
-    <span class="tab-icon">Я</span>
-    <span>Яндекс</span>
-  </button>
-  <button class="tab-btn" data-tab="summary" onclick="switchTab('summary')">
-    <span class="tab-icon">📊</span>
-    <span>Сводка</span>
-  </button>
+<div id="status-banner" class="notice">
+  <span>ℹ️</span>
+  <span id="status-text">Подключение к метеосерверам...</span>
+</div>
+
+<div id="loader" class="loader">Сбор прогнозов Apple, Gismeteo и Яндекс...</div>
+
+<div id="view-apple" class="view"></div>
+<div id="view-gismeteo" class="view"></div>
+<div id="view-yandex" class="view"></div>
+<div id="view-summary" class="view"></div>
+
+<nav class="dock">
+  <div class="dock-pill" id="dock-pill"></div>
+  <button class="tab-btn active" onclick="switchTab(0,'apple')"><span class="tab-ico"></span><span>Apple</span></button>
+  <button class="tab-btn" onclick="switchTab(1,'gismeteo')"><span class="tab-ico">🌤</span><span>Gismeteo</span></button>
+  <button class="tab-btn" onclick="switchTab(2,'yandex')"><span class="tab-ico">🟡</span><span>Яндекс</span></button>
+  <button class="tab-btn" onclick="switchTab(3,'summary')"><span class="tab-ico">📊</span><span>Сводка</span></button>
 </nav>
 
-<!-- Settings Modal -->
-<div class="modal-overlay" id="settingsModal" onclick="if(event.target===this) closeSettings()">
-  <div class="modal-sheet">
-    <div class="modal-header">
-      <h2>Настройки</h2>
-      <button class="btn-icon" onclick="closeSettings()" style="width:32px;height:32px;font-size:15px;">✕</button>
+<div class="modal" id="settings-modal" onclick="if(event.target===this)closeSettings()">
+  <div class="glass modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="font-size:18px">Настройки локации</h3>
+      <button class="icon-btn" style="width:32px;height:32px;font-size:14px" onclick="closeSettings()">✕</button>
     </div>
-
-    <div class="card-title">Местоположение</div>
-    <div class="seg-control">
-      <button class="seg-btn" id="modeGps" onclick="setLocMode('gps')">📍 Текущее (GPS)</button>
-      <button class="seg-btn" id="modeManual" onclick="setLocMode('manual')">🏙️ Указанный город</button>
-    </div>
-
-    <div id="manualCityBlock" style="display:none;">
-      <div class="search-box">
-        <input type="text" id="citySearchInput" class="search-input" placeholder="Введите город (например, Москва)">
-        <button class="search-btn" onclick="searchCity()">Найти</button>
+    <div class="row-between">
+      <div>
+        <div style="font-weight:600;font-size:15px">Текущее местоположение</div>
+        <div style="font-size:12px;color:var(--muted)">Определять по GPS устройства</div>
       </div>
-      <div id="cityResults" class="city-results"></div>
+      <input type="checkbox" id="gps-toggle" style="width:22px;height:22px;accent-color:#38bdf8" onchange="toggleGpsMode()">
     </div>
-
-    <div class="card-title" style="margin-top:16px;">Статус серверов</div>
-    <div id="serverStatusList" class="server-status-list"></div>
+    <div id="manual-box">
+      <div style="font-size:13px;color:var(--muted);margin-top:8px">Или укажите город вручную:</div>
+      <input type="text" id="city-input" placeholder="Например: Москва, Сочи, Казань..." oninput="searchCity(this.value)">
+      <div class="sug-list" id="sug-list"></div>
+    </div>
+    <button class="btn btn-sec" onclick="refreshAll()">🔄 Обновить данные сейчас</button>
   </div>
 </div>
 
 <script>
-const DEFAULT_CITY = { name: 'Москва', lat: 55.7558, lon: 37.6173 };
-let state = {
+const STATE = {
   tab: 'apple',
-  locMode: localStorage.getItem('w_locMode') || 'gps',
-  manualCity: JSON.parse(localStorage.getItem('w_manualCity') || 'null') || DEFAULT_CITY,
-  currentCity: DEFAULT_CITY,
-  weatherData: null
+  useGps: localStorage.getItem('w_useGps') !== 'false',
+  city: JSON.parse(localStorage.getItem('w_city') || '{"name":"Долгопрудный","lat":55.93,"lon":37.51}'),
+  data: null,
+  chartMode: 'temp'
 };
 
-const WEATHER_CODES = {
-  0: ['Ясно', '☀️'], 1: ['Преимущественно ясно', '🌤️'], 2: ['Переменная облачность', '⛅'],
-  3: ['Пасмурно', '☁️'], 45: ['Туман', '🌫️'], 48: ['Изморозь', '🌫️'],
-  51: ['Слабая морось', '🌦️'], 53: ['Морось', '🌦️'], 55: ['Сильная морось', '🌧️'],
-  61: ['Небольшой дождь', '🌦️'], 63: ['Дождь', '🌧️'], 65: ['Сильный дождь', '🌧️'],
-  71: ['Небольшой снег', '🌨️'], 73: ['Снег', '❄️'], 75: ['Сильный снег', '❄️'],
-  77: ['Снежные зерна', '❄️'], 80: ['Ливень', '🌦️'], 81: ['Сильный ливень', '🌧️'],
-  85: ['Снегопад', '🌨️'], 86: ['Сильный снегопад', '❄️'], 95: ['Гроза', '⛈️']
+const WMO = {
+  0:['Ясно','☀️','sun'],1:['Преимущественно ясно','🌤','sun'],2:['Переменная облачность','⛅️','clear'],
+  3:['Пасмурно','☁️','clear'],45:['Туман','🌫','clear'],48:['Изморозь','🌫','snow'],
+  51:['Слабая морось','🌦','rain'],53:['Морось','🌦','rain'],55:['Сильная морось','🌧','rain'],
+  61:['Небольшой дождь','🌦','rain'],63:['Дождь','🌧','rain'],65:['Сильный дождь','⛈','rain'],
+  71:['Небольшой снег','🌨','snow'],73:['Снег','❄️','snow'],75:['Сильный снег','❄️','snow'],
+  77:['Снежные зёрна','🌨','snow'],80:['Ливень','🌦','rain'],81:['Сильный ливень','🌧','rain'],
+  82:['Шквалистый ливень','⛈','rain'],85:['Снегопад','🌨','snow'],86:['Сильный снегопад','❄️','snow'],
+  95:['Гроза','⛈','rain'],96:['Гроза с градом','⛈','rain'],99:['Сильная гроза','⛈','rain']
 };
+const wmoInfo = c => WMO[c] || ['Облачно','⛅️','clear'];
+const DAYS = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
 
-function decodeWmo(code) {
-  return WEATHER_CODES[code] || ['Облачно', '☁️'];
+function switchTab(idx, name) {
+  STATE.tab = name;
+  document.getElementById('dock-pill').style.transform = `translateX(${idx * 100}%)`;
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active', i===idx));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
 }
 
-function init() {
-  updateSettingsUI();
-  refreshAll();
+function openSettings(){
+  document.getElementById('gps-toggle').checked = STATE.useGps;
+  document.getElementById('manual-box').style.opacity = STATE.useGps ? '0.5' : '1';
+  document.getElementById('settings-modal').classList.add('open');
+}
+function closeSettings(){document.getElementById('settings-modal').classList.remove('open');}
+
+function toggleGpsMode(){
+  STATE.useGps = document.getElementById('gps-toggle').checked;
+  localStorage.setItem('w_useGps', STATE.useGps);
+  document.getElementById('manual-box').style.opacity = STATE.useGps ? '0.5' : '1';
+  if(STATE.useGps) refreshAll();
 }
 
-function updateSettingsUI() {
-  document.getElementById('modeGps').classList.toggle('active', state.locMode === 'gps');
-  document.getElementById('modeManual').classList.toggle('active', state.locMode === 'manual');
-  document.getElementById('manualCityBlock').style.display = state.locMode === 'manual' ? 'block' : 'none';
+let searchTimer;
+function searchCity(q){
+  clearTimeout(searchTimer);
+  const box = document.getElementById('sug-list');
+  if(q.trim().length < 2){box.innerHTML='';return;}
+  searchTimer = setTimeout(async()=>{
+    try{
+      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=ru`);
+      const j = await r.json();
+      box.innerHTML = (j.results||[]).map(c=>`
+        <div class="sug-item" onclick='selectCity(${JSON.stringify({name:c.name,lat:c.latitude,lon:c.longitude})})'>
+          <b>${c.name}</b> <span style="color:var(--muted);font-size:12px">${c.admin1||''} ${c.country||''}</span>
+        </div>`).join('');
+    }catch(e){box.innerHTML='<div style="font-size:12px;color:var(--muted)">Ошибка поиска</div>';}
+  },300);
 }
 
-function setLocMode(mode) {
-  state.locMode = mode;
-  localStorage.setItem('w_locMode', mode);
-  updateSettingsUI();
-  if (mode === 'gps') {
-    closeSettings();
-    refreshAll();
-  }
-}
-
-async function searchCity() {
-  const q = document.getElementById('citySearchInput').value.trim();
-  if (!q) return;
-  const resBox = document.getElementById('cityResults');
-  resBox.innerHTML = '<div style="font-size:13px;color:var(--text-sub)">Поиск...</div>';
-  try {
-    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=ru&format=json`);
-    const data = await r.json();
-    if (!data.results || !data.results.length) {
-      resBox.innerHTML = '<div style="font-size:13px;">Город не найден</div>';
-      return;
-    }
-    resBox.innerHTML = data.results.map(c => `
-      <div class="city-option" onclick='selectManualCity(${JSON.stringify({name: c.name, lat: c.latitude, lon: c.longitude})})'>
-        <b>${c.name}</b> <span style="color:var(--text-sub);font-size:12px;">${c.admin1 || ''} ${c.country || ''}</span>
-      </div>
-    `).join('');
-  } catch (e) {
-    resBox.innerHTML = '<div style="font-size:13px;">Ошибка поиска города</div>';
-  }
-}
-
-function selectManualCity(city) {
-  state.manualCity = city;
-  localStorage.setItem('w_manualCity', JSON.stringify(city));
+function selectCity(c){
+  STATE.city = c;
+  STATE.useGps = false;
+  localStorage.setItem('w_city', JSON.stringify(c));
+  localStorage.setItem('w_useGps', 'false');
+  document.getElementById('gps-toggle').checked = false;
   closeSettings();
   refreshAll();
 }
 
-function resolveLocation() {
-  return new Promise((resolve) => {
-    if (state.locMode === 'manual') {
-      resolve(state.manualCity);
-      return;
+function getCoords(){
+  return new Promise(resolve=>{
+    if(!STATE.useGps || !navigator.geolocation){
+      document.getElementById('loc-icon').textContent = '📌';
+      return resolve(STATE.city);
     }
-    if (!navigator.geolocation) {
-      resolve(state.manualCity);
-      return;
-    }
+    document.getElementById('loc-icon').textContent = '📍';
     navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = pos.coords.latitude;
-        const lon = pos.coords.longitude;
-        let name = `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
-        try {
-          const rev = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=ru`);
-          const revData = await rev.json();
-          name = revData.city || revData.locality || name;
-        } catch (_) {}
-        resolve({ name, lat, lon });
+      pos => resolve({name:'Текущая геопозиция', lat:pos.coords.latitude, lon:pos.coords.longitude}),
+      () => {
+        document.getElementById('loc-icon').textContent = '📌';
+        resolve(STATE.city);
       },
-      () => resolve(state.manualCity),
-      { timeout: 6000 }
+      {timeout:5000}
     );
   });
 }
 
-async function fetchClientFallback(lat, lon) {
-  const models = [
-    { key: 'apple', model: 'ecmwf_ifs025', label: 'Apple Weather', fallbackNote: 'Серверы Apple Weather недоступны без платного ключа. Данные получены из открытого шлюза Open-Meteo (модель ECMWF).' },
-    { key: 'gismeteo', model: 'icon_seamless', label: 'Gismeteo', fallbackNote: 'Прямой сервер Gismeteo недоступен (локальный режим / защита). Данные загружены из открытого шлюза Open-Meteo (модель DWD ICON).' },
-    { key: 'yandex', model: 'gfs_seamless', label: 'Яндекс.Погода', fallbackNote: 'Прямой сервер Яндекс.Погоды недоступен (капча / локальный режим). Данные загружены из открытого шлюза Open-Meteo (модель NOAA GFS).' }
+async function fetchModel(lat, lon, model){
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&models=${model}`+
+    `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,surface_pressure,wind_speed_10m,wind_gusts_10m`+
+    `&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m`+
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
+  const r = await fetch(url);
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+
+function normalize(raw, label, modelTag){
+  const cur = raw.current;
+  const nowIdx = Math.max(0, raw.hourly.time.findIndex(t => new Date(t) >= new Date(Date.now() - 3600000)));
+  const hourly = [];
+  for(let i=nowIdx; i<Math.min(nowIdx+24, raw.hourly.time.length); i++){
+    hourly.push({
+      time: raw.hourly.time[i].slice(11,16),
+      temp: Math.round(raw.hourly.temperature_2m[i]),
+      rawTemp: raw.hourly.temperature_2m[i],
+      code: raw.hourly.weather_code[i],
+      pop: raw.hourly.precipitation_probability?.[i] ?? 0,
+      wind: Math.round((raw.hourly.wind_speed_10m?.[i] ?? 0)/3.6)
+    });
+  }
+  const daily = raw.daily.time.map((d,i)=>({
+    date: d,
+    day: i===0 ? 'Сегодня' : DAYS[new Date(d).getDay()],
+    code: raw.daily.weather_code[i],
+    min: Math.round(raw.daily.temperature_2m_min[i]),
+    max: Math.round(raw.daily.temperature_2m_max[i]),
+    pop: raw.daily.precipitation_probability_max?.[i] ?? 0
+  }));
+  return {
+    label, modelTag,
+    temp: Math.round(cur.temperature_2m),
+    rawTemp: cur.temperature_2m,
+    feels: Math.round(cur.apparent_temperature),
+    humidity: Math.round(cur.relative_humidity_2m),
+    pressure: Math.round(cur.surface_pressure * 0.750062),
+    wind: Math.round(cur.wind_speed_10m / 3.6),
+    gusts: Math.round((cur.wind_gusts_10m || cur.wind_speed_10m) / 3.6),
+    code: cur.weather_code,
+    popNow: hourly[0]?.pop ?? 0,
+    hourly, daily
+  };
+}
+
+async function refreshAll(){
+  document.getElementById('loader').style.display = 'block';
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  const loc = await getCoords();
+  document.getElementById('city-name').textContent = loc.name;
+
+  try{
+    const [rApple, rGis, rYa] = await Promise.all([
+      fetchModel(loc.lat, loc.lon, 'ecmwf_ifs025'),
+      fetchModel(loc.lat, loc.lon, 'icon_seamless'),
+      fetchModel(loc.lat, loc.lon, 'gfs_seamless')
+    ]);
+    STATE.data = {
+      apple: normalize(rApple, 'Apple Погода', 'Модель ECMWF IFS'),
+      gismeteo: normalize(rGis, 'Gismeteo', 'Модель DWD ICON'),
+      yandex: normalize(rYa, 'Яндекс Погода', 'Модель NOAA GFS')
+    };
+
+    const banner = document.getElementById('status-banner');
+    banner.className = 'notice';
+    document.getElementById('status-text').innerHTML =
+      `Прямые закрытые API <b>Apple, Gismeteo и Яндекс</b> недоступны без платных ключей или блокируются CORS. Данные загружены напрямую из открытых метеомоделей <b>ECMWF, DWD ICON и NOAA GFS</b>.`;
+
+    const now = new Date();
+    document.getElementById('upd-time').textContent = `Обновлено в ${now.toTimeString().slice(0,5)}`;
+
+    renderProvider('apple', STATE.data.apple);
+    renderProvider('gismeteo', STATE.data.gismeteo);
+    renderProvider('yandex', STATE.data.yandex);
+    renderSummary();
+    applyAtmosphere(STATE.data.apple.code);
+
+    document.getElementById('loader').style.display = 'none';
+    document.getElementById('view-'+STATE.tab).classList.add('active');
+  }catch(e){
+    document.getElementById('loader').textContent = 'Не удалось загрузить данные. Проверьте интернет-соединение.';
+  }
+}
+
+function renderProvider(key, d){
+  const [desc, ico] = wmoInfo(d.code);
+  const weekMin = Math.min(...d.daily.map(x=>x.min));
+  const weekMax = Math.max(...d.daily.map(x=>x.max));
+  const span = Math.max(1, weekMax - weekMin);
+
+  document.getElementById('view-'+key).innerHTML = `
+    <div class="glass hero">
+      <div class="hero-badge">${d.label} · ${d.modelTag}</div>
+      <div class="hero-temp">${d.temp > 0 ? '+'+d.temp : d.temp}°</div>
+      <div class="hero-desc">${ico} ${desc}</div>
+      <div class="hero-range">Ощущается как ${d.feels>0?'+'+d.feels:d.feels}° · Макс: ${d.daily[0].max}°, Мин: ${d.daily[0].min}°</div>
+    </div>
+
+    <div class="glass card">
+      <div class="card-title"><span>Почасовой прогноз (24 ч)</span></div>
+      <div class="hourly-scroll">
+        ${d.hourly.map((h,i)=>`
+          <div class="h-item">
+            <span class="h-time">${i===0?'Сейчас':h.time}</span>
+            <span class="h-ico">${wmoInfo(h.code)[1]}</span>
+            <span class="h-temp">${h.temp}°</span>
+            <span style="font-size:10px;color:#7dd3fc">${h.pop>15?h.pop+'%':''}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="glass metric-box">
+        <div class="m-lbl">💨 Ветер</div>
+        <div class="m-val">${d.wind} м/с</div>
+        <div class="m-sub">Порывы до ${d.gusts} м/с</div>
+      </div>
+      <div class="glass metric-box">
+        <div class="m-lbl">💧 Влажность</div>
+        <div class="m-val">${d.humidity}%</div>
+        <div class="m-sub">Осадки: ${d.popNow}%</div>
+      </div>
+      <div class="glass metric-box">
+        <div class="m-lbl">🌡 Давление</div>
+        <div class="m-val">${d.pressure}</div>
+        <div class="m-sub">мм рт. ст.</div>
+      </div>
+      <div class="glass metric-box">
+        <div class="m-lbl">🎯 Ощущение</div>
+        <div class="m-val">${d.feels>0?'+'+d.feels:d.feels}°</div>
+        <div class="m-sub">Разница ${d.feels - d.temp}°</div>
+      </div>
+    </div>
+
+    <div class="glass card">
+      <div class="card-title"><span>Прогноз на 7 дней</span></div>
+      ${d.daily.map(day=>{
+        const left = ((day.min - weekMin)/span)*100;
+        const width = Math.max(8, ((day.max - day.min)/span)*100);
+        return `<div class="day-row">
+          <span class="day-name">${day.day}</span>
+          <span style="font-size:18px;text-align:center">${wmoInfo(day.code)[1]}</span>
+          <span class="day-pop">${day.pop>10?day.pop+'%':''}</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="t-min">${day.min}°</span>
+            <div class="bar-bg" style="flex:1"><div class="bar-fill" style="left:${left}%;width:${width}%"></div></div>
+          </div>
+          <span class="t-max">${day.max}°</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function renderSummary(){
+  const {apple:a, gismeteo:g, yandex:y} = STATE.data;
+  const list = [
+    {name:'Apple', color:'var(--c-apple)', d:a},
+    {name:'Gismeteo', color:'var(--c-gis)', d:g},
+    {name:'Яндекс', color:'var(--c-ya)', d:y}
   ];
 
-  const out = {};
-  await Promise.all(models.map(async (m) => {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,surface_pressure,wind_speed_10m&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&wind_speed_unit=ms&timezone=auto&models=${m.model}`;
-    const r = await fetch(url);
-    const d = await r.json();
-    const [condText, condIcon] = decodeWmo(d.current.weather_code);
-    out[m.key] = {
-      name: m.label,
-      isFallback: true,
-      statusMessage: m.fallbackNote,
-      current: {
-        temp: Math.round(d.current.temperature_2m),
-        feelsLike: Math.round(d.current.apparent_temperature),
-        humidity: Math.round(d.current.relative_humidity_2m),
-        wind: Math.round(d.current.wind_speed_10m * 10) / 10,
-        pressure: Math.round(d.current.surface_pressure * 0.750062),
-        condition: condText,
-        icon: condIcon
-      },
-      hourly: d.hourly.time.slice(0, 24).map((t, i) => ({
-        time: t.slice(11, 16),
-        temp: Math.round(d.hourly.temperature_2m[i]),
-        icon: decodeWmo(d.hourly.weather_code[i])[1]
-      })),
-      daily: d.daily.time.slice(0, 7).map((day, i) => ({
-        date: day,
-        min: Math.round(d.daily.temperature_2m_min[i]),
-        max: Math.round(d.daily.temperature_2m_max[i]),
-        icon: decodeWmo(d.daily.weather_code[i])[1]
-      }))
-    };
-  }));
-  return out;
-}
+  const avg = arr => arr.reduce((s,v)=>s+v,0)/arr.length;
+  const avgTemp = avg([a.rawTemp, g.rawTemp, y.rawTemp]);
+  const avgTempR = Math.round(avgTemp);
+  const avgFeels = Math.round(avg([a.feels, g.feels, y.feels]));
+  const avgWind = Math.round(avg([a.wind, g.wind, y.wind]));
+  const avgGusts = Math.round(avg([a.gusts, g.gusts, y.gusts]));
+  const avgHum = Math.round(avg([a.humidity, g.humidity, y.humidity]));
+  const avgPress = Math.round(avg([a.pressure, g.pressure, y.pressure]));
+  const avgPop = Math.round(avg([a.popNow, g.popNow, y.popNow]));
 
-async function refreshAll() {
-  document.getElementById('mainContent').innerHTML = '<div class="loader">Обновляем данные с серверов...</div>';
-  const city = await resolveLocation();
-  state.currentCity = city;
-  document.getElementById('cityName').textContent = city.name;
+  const minNow = Math.min(a.temp, g.temp, y.temp);
+  const maxNow = Math.max(a.temp, g.temp, y.temp);
+  const spread = maxNow - minNow;
 
-  try {
-    const apiRes = await fetch(`/api/weather?lat=${city.lat}&lon=${city.lon}&city=${encodeURIComponent(city.name)}`);
-    if (!apiRes.ok) throw new Error('API route unavailable');
-    state.weatherData = await apiRes.json();
-  } catch (e) {
-    state.weatherData = await fetchClientFallback(city.lat, city.lon);
-  }
+  // Deviations ("Кто насколько приврал")
+  const devs = list.map(s=>{
+    const diff = +(s.d.rawTemp - avgTemp).toFixed(1);
+    let badge = `<span class="pill pill-ok">В яблочко (${diff>=0?'+':''}${diff}°)</span>`;
+    if(diff >= 0.8) badge = `<span class="pill pill-warm">Теплее среднего на +${diff}°</span>`;
+    else if(diff <= -0.8) badge = `<span class="pill pill-cold">Холоднее среднего на ${diff}°</span>`;
+    return {...s, diff, badge};
+  });
 
-  const now = new Date();
-  document.getElementById('updateTime').textContent = `Обновлено в ${now.toTimeString().slice(0,5)}`;
-  renderServerStatusModal();
-  renderCurrentTab();
-}
+  // 7-day consensus
+  const weekDays = a.daily.map((_, idx)=>{
+    const dA = a.daily[idx], dG = g.daily[idx], dY = y.daily[idx];
+    const min = Math.round(avg([dA.min, dG.min, dY.min]));
+    const max = Math.round(avg([dA.max, dG.max, dY.max]));
+    const pop = Math.round(avg([dA.pop, dG.pop, dY.pop]));
+    const wetCount = [dA.pop, dG.pop, dY.pop].filter(p=>p>=40).length;
+    return {day:dA.day, code:dA.code, min, max, pop, wetCount, dA, dG, dY};
+  });
+  const wMin = Math.min(...weekDays.map(x=>x.min));
+  const wMax = Math.max(...weekDays.map(x=>x.max));
+  const wSpan = Math.max(1, wMax - wMin);
 
-function switchTab(tab) {
-  state.tab = tab;
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  renderCurrentTab();
-}
-
-function formatDayName(dateStr, idx) {
-  if (idx === 0) return 'Сегодня';
-  if (idx === 1) return 'Завтра';
-  const d = new Date(dateStr);
-  return d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
-}
-
-function renderCurrentTab() {
-  if (!state.weatherData) return;
-  const banner = document.getElementById('statusBanner');
-  const statusText = document.getElementById('statusText');
-
-  if (state.tab === 'summary') {
-    const fallbacks = Object.values(state.weatherData).filter(s => s.isFallback);
-    banner.style.display = 'flex';
-    if (fallbacks.length > 0) {
-      banner.className = 'status-banner fallback';
-      statusText.textContent = `Резервный режим для ${fallbacks.length} из 3 источников: закрытые серверы заменили открытыми метеомоделями.`;
-    } else {
-      banner.className = 'status-banner direct';
-      statusText.textContent = 'Все 3 источника ответили напрямую.';
-    }
-    renderSummary();
-    return;
-  }
-
-  const src = state.weatherData[state.tab];
-  banner.style.display = 'flex';
-  banner.className = 'status-banner ' + (src.isFallback ? 'fallback' : 'direct');
-  statusText.textContent = src.statusMessage;
-
-  const html = `
-    <div class="hero">
-      <div class="source-badge">${src.name}</div>
-      <div class="temp-big">${src.current.temp > 0 ? '+' + src.current.temp : src.current.temp}°</div>
-      <div class="condition-text">${src.current.icon} ${src.current.condition}</div>
-      <div class="feels-like">Ощущается как ${src.current.feelsLike > 0 ? '+' + src.current.feelsLike : src.current.feelsLike}°</div>
+  document.getElementById('view-summary').innerHTML = `
+    <div class="glass hero">
+      <div class="hero-badge">📊 Консенсус 3 сервисов · Разброс ${spread}°</div>
+      <div class="hero-temp">${avgTempR > 0 ? '+'+avgTempR : avgTempR}°</div>
+      <div class="hero-desc">${wmoInfo(a.code)[1]} Среднее по Apple, Gismeteo и Яндекс</div>
+      <div class="hero-range">Ощущается как ${avgFeels>0?'+'+avgFeels:avgFeels}° · Коридор сейчас: ${minNow}° … ${maxNow}°</div>
     </div>
 
-    <div class="card">
-      <div class="metrics-grid">
-        <div class="metric-box">
-          <div class="metric-label">Ветер</div>
-          <div class="metric-val">${src.current.wind} м/с</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">Влажность</div>
-          <div class="metric-val">${src.current.humidity}%</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">Давление</div>
-          <div class="metric-val">${src.current.pressure} мм</div>
+    <div class="glass card">
+      <div class="card-title">
+        <span>График на 24 часа</span>
+        <div style="display:flex;gap:6px">
+          <button class="s-badge" style="color:#fff;border:1px solid ${STATE.chartMode==='temp'?'#fff':'transparent'}" onclick="setChartMode('temp')">Темп °</button>
+          <button class="s-badge" style="color:#fff;border:1px solid ${STATE.chartMode==='pop'?'#fff':'transparent'}" onclick="setChartMode('pop')">Осадки %</button>
+          <button class="s-badge" style="color:#fff;border:1px solid ${STATE.chartMode==='wind'?'#fff':'transparent'}" onclick="setChartMode('wind')">Ветер</button>
         </div>
       </div>
+      <div class="legend">
+        <div class="leg-item"><span class="dot" style="background:#fff"></span>Среднее</div>
+        <div class="leg-item"><span class="dot" style="background:var(--c-apple)"></span>Apple</div>
+        <div class="leg-item"><span class="dot" style="background:var(--c-gis)"></span>Gismeteo</div>
+        <div class="leg-item"><span class="dot" style="background:var(--c-ya)"></span>Яндекс</div>
+      </div>
+      <div class="scrub-tip" id="scrub-tip">Нажмите или проведите пальцем по графику для деталей</div>
+      <div class="chart-wrap" id="chart-wrap"></div>
     </div>
 
-    <div class="card">
-      <div class="card-title">Почасовой прогноз</div>
-      <div class="hourly-scroll">
-        ${src.hourly.map(h => `
-          <div class="hour-item">
-            <div class="hour-time">${h.time}</div>
-            <div class="hour-icon">${h.icon}</div>
-            <div class="hour-temp">${h.temp > 0 ? '+' + h.temp : h.temp}°</div>
+    <div class="glass card">
+      <div class="card-title"><span>Кто насколько отклоняется сейчас</span></div>
+      ${devs.map(s=>`
+        <div class="dev-row">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="dot" style="background:${s.color}"></span>
+            <b>${s.name}</b>
+            <span style="font-size:16px;font-weight:700">${s.d.temp>0?'+'+s.d.temp:s.d.temp}°</span>
           </div>
-        `).join('')}
+          ${s.badge}
+        </div>`).join('')}
+    </div>
+
+    <div class="grid-2">
+      <div class="glass metric-box">
+        <div class="m-lbl">💨 Средний ветер</div>
+        <div class="m-val">${avgWind} м/с</div>
+        <div class="m-sub">Мин ${Math.min(a.wind,g.wind,y.wind)} – Макс ${Math.max(a.wind,g.wind,y.wind)} м/с (порывы ${avgGusts})</div>
+      </div>
+      <div class="glass metric-box">
+        <div class="m-lbl">🌧 Вероятность осадков</div>
+        <div class="m-val">${avgPop}%</div>
+        <div class="m-sub">A:${a.popNow}% · G:${g.popNow}% · Я:${y.popNow}%</div>
+      </div>
+      <div class="glass metric-box">
+        <div class="m-lbl">💧 Средняя влажность</div>
+        <div class="m-val">${avgHum}%</div>
+        <div class="m-sub">Коридор ${Math.min(a.humidity,g.humidity,y.humidity)}–${Math.max(a.humidity,g.humidity,y.humidity)}%</div>
+      </div>
+      <div class="glass metric-box">
+        <div class="m-lbl">🌡 Среднее давление</div>
+        <div class="m-val">${avgPress}</div>
+        <div class="m-sub">мм рт. ст. (${Math.min(a.pressure,g.pressure,y.pressure)}–${Math.max(a.pressure,g.pressure,y.pressure)})</div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-title">Прогноз на 7 дней</div>
-      ${src.daily.map((d, i) => `
-        <div class="day-row">
-          <div class="day-name">${formatDayName(d.date, i)}</div>
-          <div class="day-icon">${d.icon}</div>
-          <div class="day-temps">
-            <span class="temp-min">${d.min > 0 ? '+' + d.min : d.min}°</span>
-            <span class="temp-max">${d.max > 0 ? '+' + d.max : d.max}°</span>
-          </div>
-        </div>
-      `).join('')}
-    </div>
-  `;
-  document.getElementById('mainContent').innerHTML = html;
-}
-
-function renderSummary() {
-  const list = ['apple', 'gismeteo', 'yandex'].map(k => state.weatherData[k]);
-  const avgTemp = (list.reduce((a, b) => a + b.current.temp, 0) / 3).toFixed(1);
-  const avgFeels = Math.round(list.reduce((a, b) => a + b.current.feelsLike, 0) / 3);
-  const avgWind = (list.reduce((a, b) => a + b.current.wind, 0) / 3).toFixed(1);
-  const avgHum = Math.round(list.reduce((a, b) => a + b.current.humidity, 0) / 3);
-  const avgPress = Math.round(list.reduce((a, b) => a + b.current.pressure, 0) / 3);
-
-  const temps = list.map(s => s.current.temp);
-  const spread = Math.max(...temps) - Math.min(...temps);
-
-  const html = `
-    <div class="hero">
-      <div class="source-badge">Консенсус-прогноз (Среднее по 3)</div>
-      <div class="temp-big">${avgTemp > 0 ? '+' + avgTemp : avgTemp}°</div>
-      <div class="condition-text">Разброс прогнозов: ${spread}°</div>
-      <div class="feels-like">Среднее ощущение: ${avgFeels > 0 ? '+' + avgFeels : avgFeels}°</div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">Средние показатели</div>
-      <div class="metrics-grid">
-        <div class="metric-box">
-          <div class="metric-label">Ветер</div>
-          <div class="metric-val">${avgWind} м/с</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">Влажность</div>
-          <div class="metric-val">${avgHum}%</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">Давление</div>
-          <div class="metric-val">${avgPress} мм</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">Сравнение и отклонение от среднего</div>
-      ${list.map(s => {
-        const diff = (s.current.temp - parseFloat(avgTemp)).toFixed(1);
-        const diffLabel = diff > 0 ? `Теплее среднего на ${diff}°` : (diff < 0 ? `Холоднее среднего на ${Math.abs(diff)}°` : 'Точно по среднему');
-        return `
-          <div class="compare-row">
-            <div class="comp-left">
-              <span class="comp-name">${s.name}</span>
-              <span class="comp-sub">${s.current.icon} ${s.current.condition} • ветер ${s.current.wind} м/с</span>
+    <div class="glass card">
+      <div class="card-title"><span>Сводка по дням недели (7 дней)</span></div>
+      ${weekDays.map(d=>{
+        const left = ((d.min - wMin)/wSpan)*100;
+        const width = Math.max(8, ((d.max - d.min)/wSpan)*100);
+        return `<div class="sum-day">
+          <div class="sum-day-top">
+            <span class="day-name">${d.day}</span>
+            <span style="font-size:18px;text-align:center">${wmoInfo(d.code)[1]}</span>
+            <span class="day-pop">${d.pop>10?d.pop+'%':''}</span>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span class="t-min">${d.min}°</span>
+              <div class="bar-bg" style="flex:1"><div class="bar-fill" style="left:${left}%;width:${width}%"></div></div>
             </div>
-            <div class="comp-right">
-              <div class="comp-temp">${s.current.temp > 0 ? '+' + s.current.temp : s.current.temp}°</div>
-              <div class="diff-badge">${diffLabel}</div>
-            </div>
+            <span class="t-max">${d.max}°</span>
           </div>
-        `;
+          <div class="sum-badges">
+            <span class="s-badge"> ${d.dA.min}°/${d.dA.max}°</span>
+            <span class="s-badge">G ${d.dG.min}°/${d.dG.max}°</span>
+            <span class="s-badge">Я ${d.dY.min}°/${d.dY.max}°</span>
+            ${d.wetCount>0?`<span class="s-badge" style="color:#7dd3fc">Осадки: ${d.wetCount}/3</span>`:''}
+          </div>
+        </div>`;
       }).join('')}
-    </div>
-  `;
-  document.getElementById('mainContent').innerHTML = html;
+    </div>`;
+
+  drawChart();
 }
 
-function renderServerStatusModal() {
-  if (!state.weatherData) return;
-  const box = document.getElementById('serverStatusList');
-  box.innerHTML = ['apple', 'gismeteo', 'yandex'].map(k => {
-    const s = state.weatherData[k];
-    return `
-      <div class="srv-item">
-        <span><b>${s.name}</b></span>
-        <span style="color:${s.isFallback ? '#fbbf24' : '#34d399'}">${s.isFallback ? 'Резервный шлюз' : 'Прямой доступ'}</span>
-      </div>
-    `;
-  }).join('');
+function setChartMode(m){
+  STATE.chartMode = m;
+  renderSummary();
 }
 
-function openSettings() { document.getElementById('settingsModal').classList.add('open'); }
-function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+function drawChart(){
+  const wrap = document.getElementById('chart-wrap');
+  if(!wrap || !STATE.data) return;
+  const {apple:a, gismeteo:g, yandex:y} = STATE.data;
+  const key = STATE.chartMode;
+  const unit = key==='temp'?'°':(key==='pop'?'%':' м/с');
+  const len = Math.min(24, a.hourly.length, g.hourly.length, y.hourly.length);
 
-init();
+  const sA = a.hourly.slice(0,len).map(x=>x[key]);
+  const sG = g.hourly.slice(0,len).map(x=>x[key]);
+  const sY = y.hourly.slice(0,len).map(x=>x[key]);
+  const sAvg = sA.map((_,i)=>+((sA[i]+sG[i]+sY[i])/3).toFixed(1));
+
+  const all = [...sA, ...sG, ...sY];
+  let minV = Math.min(...all), maxV = Math.max(...all);
+  if(key==='pop'){minV=0;maxV=100;}
+  if(maxV === minV){maxV += 2; minV -= 2;}
+
+  const W = 340, H = 150, padT = 16, padB = 24;
+  const toX = i => (i / (len - 1)) * W;
+  const toY = v => padT + (1 - (v - minV)/(maxV - minV)) * (H - padT - padB);
+
+  const path = arr => arr.map((v,i)=>`${i===0?'M':'L'}${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(' ');
+  const area = `${path(sAvg)} L${W},${H-padB} L0,${H-padB} Z`;
+
+  const ticks = [0, 6, 12, 18, 23].filter(i=>i<len);
+
+  wrap.innerHTML = `
+    <svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="avgGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0"/>
+        </linearGradient>
+      </defs>
+      <path d="${area}" fill="url(#avgGrad)"/>
+      <path d="${path(sA)}" fill="none" stroke="var(--c-apple)" stroke-width="1.6" stroke-dasharray="3 3"/>
+      <path d="${path(sG)}" fill="none" stroke="var(--c-gis)" stroke-width="1.6" stroke-dasharray="3 3"/>
+      <path d="${path(sY)}" fill="none" stroke="var(--c-ya)" stroke-width="1.6" stroke-dasharray="3 3"/>
+      <path d="${path(sAvg)}" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+      ${ticks.map(i=>`<text x="${toX(i)}" y="${H-6}" fill="rgba(255,255,255,0.65)" font-size="10" text-anchor="middle">${a.hourly[i].time}</text>`).join('')}
+      <line id="scrub-line" x1="0" y1="${padT}" x2="0" y2="${H-padB}" stroke="#fff" stroke-width="1.2" stroke-dasharray="2 2" opacity="0"/>
+      <circle id="scrub-dot" cx="0" cy="0" r="4.5" fill="#fff" opacity="0"/>
+    </svg>`;
+
+  const updateScrub = clientX => {
+    const rect = wrap.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const idx = Math.round(ratio * (len - 1));
+    const line = document.getElementById('scrub-line');
+    const dot = document.getElementById('scrub-dot');
+    line.setAttribute('x1', toX(idx)); line.setAttribute('x2', toX(idx)); line.setAttribute('opacity', '1');
+    dot.setAttribute('cx', toX(idx)); dot.setAttribute('cy', toY(sAvg[idx])); dot.setAttribute('opacity', '1');
+
+    document.getElementById('scrub-tip').innerHTML = `
+      <b>${a.hourly[idx].time}</b>
+      <span>Ср: <b>${sAvg[idx]}${unit}</b></span>
+      <span style="color:var(--c-apple)"> ${sA[idx]}${unit}</span>
+      <span style="color:var(--c-gis)">G ${sG[idx]}${unit}</span>
+      <span style="color:var(--c-ya)">Я ${sY[idx]}${unit}</span>`;
+  };
+
+  wrap.addEventListener('pointerdown', e => updateScrub(e.clientX));
+  wrap.addEventListener('pointermove', e => { if(e.buttons || e.pointerType==='touch') updateScrub(e.clientX); });
+}
+
+/* Weather Canvas FX */
+let fxType = 'clear';
+function applyAtmosphere(code){
+  const t = wmoInfo(code)[2];
+  document.body.className = 'theme-' + t;
+  fxType = t;
+}
+
+(function initFx(){
+  const c = document.getElementById('fx-canvas');
+  const ctx = c.getContext('2d');
+  let W, H;
+  const resize = ()=>{W = c.width = window.innerWidth; H = c.height = window.innerHeight;};
+  resize(); window.addEventListener('resize', resize);
+
+  const pts = Array.from({length:65}, ()=>({
+    x:Math.random()*1200, y:Math.random()*900,
+    r:1+Math.random()*2.5, v:1+Math.random()*3, drift:(Math.random()-0.5)*0.8
+  }));
+
+  function loop(){
+    ctx.clearRect(0,0,W,H);
+    if(fxType==='rain' || fxType==='snow'){
+      ctx.fillStyle = fxType==='snow' ? 'rgba(255,255,255,0.65)' : 'rgba(125,211,252,0.45)';
+      ctx.strokeStyle = 'rgba(125,211,252,0.45)';
+      ctx.lineWidth = 1.2;
+      for(const p of pts){
+        if(fxType==='snow'){
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+          p.y += p.v * 0.6; p.x += p.drift;
+        }else{
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x-2, p.y+12); ctx.stroke();
+          p.y += p.v * 3.2; p.x -= 0.6;
+        }
+        if(p.y > H){p.y = -15; p.x = Math.random()*W;}
+        if(p.x > W) p.x = 0; if(p.x < 0) p.x = W;
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+refreshAll();
 </script>
 </body>
 </html>
