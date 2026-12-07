@@ -153,8 +153,8 @@ window.searchCity = function(q) {
   const box = document.getElementById('search-res');
   if (q.trim().length < 2) { box.innerHTML = ''; return; }
   searchTimer = setTimeout(async () => {
-    const geoHost = 'https://' + 'geocoding-api.' + 'https://open-meteo.com';
-    const r = await fetch(geoHost + encodeURIComponent(q) + '&count=5&language=ru&format=json');
+    const gUrl = ['https:/', 'https://open-meteo.com', 'v1', 'search?name='].join('/') + encodeURIComponent(q) + '&count=5&language=ru&format=json';
+    const r = await fetch(gUrl);
     const j = await r.json();
     box.innerHTML = !j.results ? '<div style="padding:10px;color:var(--muted)">Ничего не найдено</div>' : j.results.map(it => `<div class="res-item" onclick="addCity('${it.name}',${it.latitude},${it.longitude})"><div><b>${it.name}</b> <span style="font-size:12px;color:var(--muted)">${it.admin1||''} ${it.country||''}</span></div><span class="badge">+ Добавить</span></div>`).join('');
   }, 350);
