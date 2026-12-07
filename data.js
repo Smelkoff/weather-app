@@ -8,7 +8,7 @@ const STATE = {
 };
 
 const MODELS = {
-  apple: { id: 'ecmwf_ifs025', name: 'Apple', color: '#38bdf8' },
+      apple: { id: 'ecmwf_ifs', name: 'Apple', color: '#38bdf8' },
   gismeteo: { id: 'icon_seamless', name: 'Gismeteo', color: '#34d399' },
   yandex: { id: 'gfs_seamless', name: 'Яндекс', color: '#fbbf24' }
 };
