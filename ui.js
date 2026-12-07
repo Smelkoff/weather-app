@@ -153,8 +153,7 @@ window.searchCity = function(q) {
   const box = document.getElementById('search-res');
   if (q.trim().length < 2) { box.innerHTML = ''; return; }
   searchTimer = setTimeout(async () => {
-    const gUrl = ['https:/', 'https://open-meteo.com', 'v1', 'search?name='].join('/') + encodeURIComponent(q) + '&count=5&language=ru&format=json';
-        const gh = 'geocoding-api.' + 'open-meteo.' + 'com';
+    const gh = 'geocoding-api.' + 'open-meteo.' + 'com';
     const gu = 'https://' + gh + '/v1/search?name=' + encodeURIComponent(q) + '&count=5&language=ru&format=json';
     const r = await fetch(gu);
     const j = await r.json();
