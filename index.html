@@ -1,726 +1,129 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Погода 3x">
-<title>Погода 3x — Apple · Gismeteo · Яндекс</title>
-<style>
-:root{
-  --bg1:#0b132b;--bg2:#1c2541;--bg3:#3a506b;
-  --glass:rgba(255,255,255,0.12);
-  --glass-hi:rgba(255,255,255,0.22);
-  --border:rgba(255,255,255,0.28);
-  --text:#ffffff;--muted:rgba(255,255,255,0.7);
-  --c-apple:#38bdf8;--c-gis:#34d399;--c-ya:#fbbf24;--c-avg:#ffffff;
-}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif}
-body{
-  min-height:100vh;color:var(--text);background:linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3));
-  overflow-x:hidden;padding:env(safe-area-inset-top) 16px calc(98px + env(safe-area-inset-bottom));
-  transition:background 1.2s ease;
-}
-body.theme-clear{--bg1:#0f2027;--bg2:#203a43;--bg3:#2c5364}
-body.theme-sun{--bg1:#1e3c72;--bg2:#2a5298;--bg3:#4a77b5}
-body.theme-rain{--bg1:#141e30;--bg2:#243b55;--bg3:#1f2f46}
-body.theme-snow{--bg1:#1c2833;--bg2:#2e4053;--bg3:#566573}
-
-.orbs{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
-.orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.45;animation:float 16s infinite alternate ease-in-out}
-.orb1{width:280px;height:280px;background:#38bdf8;top:-60px;left:-60px}
-.orb2{width:320px;height:320px;background:#818cf8;bottom:10%;right:-80px;animation-delay:-5s}
-.orb3{width:220px;height:220px;background:#f472b6;top:42%;left:25%;animation-delay:-10s}
-@keyframes float{0%{transform:translate(0,0) scale(1)}100%{transform:translate(30px,-40px) scale(1.15)}}
-
-#fx-canvas{position:fixed;inset:0;z-index:-1;pointer-events:none}
-
-.glass{
-  background:var(--glass);
-  backdrop-filter:blur(28px) saturate(190%);
-  -webkit-backdrop-filter:blur(28px) saturate(190%);
-  border:1px solid var(--border);
-  box-shadow:0 12px 32px rgba(0,0,0,0.28),inset 0 1px 1px rgba(255,255,255,0.38);
-  border-radius:24px;
-}
-.header{display:flex;justify-content:space-between;align-items:center;padding:12px 4px 8px}
-.city-title{font-size:22px;font-weight:700;letter-spacing:-0.4px;display:flex;align-items:center;gap:6px}
-.sub-time{font-size:12px;color:var(--muted);margin-top:2px}
-.icon-btn{
-  width:40px;height:40px;border-radius:50%;border:1px solid var(--border);
-  background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
-  color:#fff;font-size:18px;display:grid;place-items:center;cursor:pointer;
-  box-shadow:inset 0 1px 1px rgba(255,255,255,0.35);transition:transform .15s;
-}
-.icon-btn:active{transform:scale(0.92)}
-
-.notice{
-  margin:8px 0 14px;padding:10px 14px;border-radius:16px;font-size:12px;line-height:1.4;
-  background:rgba(251,191,36,0.16);border:1px solid rgba(251,191,36,0.45);
-  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  display:flex;gap:8px;align-items:flex-start;
-}
-.notice.ok{background:rgba(52,211,153,0.15);border-color:rgba(52,211,153,0.4)}
-
-.view{display:none;animation:fadeIn .28s ease}
-.view.active{display:block}
-@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-
-.hero{text-align:center;padding:22px 16px;margin-bottom:14px}
-.hero-badge{display:inline-block;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:600;background:rgba(255,255,255,0.15);margin-bottom:8px}
-.hero-temp{font-size:76px;font-weight:200;line-height:1;letter-spacing:-3px;margin:4px 0}
-.hero-desc{font-size:17px;font-weight:500;margin-bottom:4px}
-.hero-range{font-size:14px;color:var(--muted)}
-
-.card{padding:16px;margin-bottom:14px}
-.card-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
-
-.hourly-scroll{display:flex;gap:14px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-.hourly-scroll::-webkit-scrollbar{display:none}
-.h-item{min-width:54px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px}
-.h-time{color:var(--muted);font-size:12px}
-.h-ico{font-size:20px}
-.h-temp{font-weight:600;font-size:15px}
-
-.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
-.metric-box{padding:14px}
-.m-lbl{font-size:11px;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:6px}
-.m-val{font-size:22px;font-weight:600}
-.m-sub{font-size:12px;color:var(--muted);margin-top:4px}
-
-.day-row{display:grid;grid-template-columns:72px 32px 42px 1fr 34px;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.1)}
-.day-row:last-child{border-bottom:none;padding-bottom:0}
-.day-name{font-size:14px;font-weight:500}
-.day-pop{font-size:11px;color:#7dd3fc;text-align:center}
-.t-min{font-size:13px;color:var(--muted);text-align:right}
-.t-max{font-size:13px;font-weight:600}
-.bar-bg{height:5px;border-radius:99px;background:rgba(255,255,255,0.14);position:relative;overflow:hidden}
-.bar-fill{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#fbbf24,#f97316)}
-
-/* Summary specific */
-.chart-wrap{position:relative;width:100%;height:175px;margin-top:8px;touch-action:none}
-svg.chart{width:100%;height:100%;overflow:visible}
-.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;margin-bottom:8px}
-.leg-item{display:flex;align-items:center;gap:5px}
-.dot{width:8px;height:8px;border-radius:50%}
-.scrub-tip{
-  background:rgba(15,23,42,0.82);border:1px solid rgba(255,255,255,0.25);
-  border-radius:12px;padding:6px 10px;font-size:11px;margin-bottom:8px;
-  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;
-}
-
-.dev-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.1)}
-.dev-row:last-child{border-bottom:none}
-.pill{padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600}
-.pill-warm{background:rgba(251,146,60,0.25);color:#fdba74}
-.pill-cold{background:rgba(56,189,248,0.25);color:#7dd3fc}
-.pill-ok{background:rgba(52,211,153,0.25);color:#6ee7b7}
-
-.sum-day{padding:11px 0;border-bottom:1px solid rgba(255,255,255,0.1)}
-.sum-day:last-child{border-bottom:none}
-.sum-day-top{display:grid;grid-template-columns:80px 30px 44px 1fr 36px;align-items:center;gap:6px}
-.sum-badges{display:flex;gap:6px;margin-top:6px;font-size:11px;color:var(--muted)}
-.s-badge{background:rgba(255,255,255,0.09);padding:2px 7px;border-radius:8px}
-
-/* Liquid Glass Dock */
-.dock{
-  position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));
-  height:66px;border-radius:33px;padding:5px;
-  background:rgba(20,28,48,0.55);
-  backdrop-filter:blur(34px) saturate(220%);-webkit-backdrop-filter:blur(34px) saturate(220%);
-  border:1px solid rgba(255,255,255,0.3);
-  box-shadow:0 16px 40px rgba(0,0,0,0.45),inset 0 1px 1px rgba(255,255,255,0.4);
-  display:grid;grid-template-columns:repeat(4,1fr);z-index:50;
-}
-.dock-pill{
-  position:absolute;top:5px;bottom:5px;left:5px;width:calc(25% - 2.5px);
-  border-radius:28px;background:rgba(255,255,255,0.2);
-  border:1px solid rgba(255,255,255,0.35);
-  box-shadow:inset 0 1px 2px rgba(255,255,255,0.5),0 4px 12px rgba(0,0,0,0.2);
-  transition:transform .34s cubic-bezier(.22,1.15,.36,1);pointer-events:none;
-}
-.tab-btn{
-  position:relative;z-index:2;background:none;border:none;color:var(--muted);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  font-size:11px;font-weight:600;cursor:pointer;transition:color .2s;
-}
-.tab-btn.active{color:#fff}
-.tab-ico{font-size:18px;line-height:1.1}
-
-/* Modal */
-.modal{
-  position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.6);
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  display:none;align-items:flex-end;justify-content:center;padding:16px;
-}
-.modal.open{display:flex}
-.modal-card{width:100%;max-width:460px;padding:20px;margin-bottom:env(safe-area-inset-bottom)}
-.row-between{display:flex;justify-content:space-between;align-items:center;margin:12px 0}
-input[type="text"]{
-  width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--border);
-  background:rgba(255,255,255,0.12);color:#fff;font-size:15px;outline:none;margin-top:8px;
-}
-input::placeholder{color:rgba(255,255,255,0.5)}
-.btn{
-  width:100%;padding:12px;border-radius:14px;border:none;font-size:15px;font-weight:600;
-  background:#fff;color:#0f172a;cursor:pointer;margin-top:10px;
-}
-.btn-sec{background:rgba(255,255,255,0.16);color:#fff;border:1px solid var(--border)}
-.sug-list{margin-top:8px;max-height:150px;overflow-y:auto}
-.sug-item{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.08);margin-bottom:6px;font-size:14px;cursor:pointer}
-.loader{text-align:center;padding:60px 20px;font-size:15px;color:var(--muted)}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Погода 3X" />
+  <title>Погода 3X</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-<div class="orbs"><div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div></div>
-<canvas id="fx-canvas"></canvas>
-
-<div class="header">
-  <div>
-    <div class="city-title"><span id="loc-icon">📍</span><span id="city-name">Определение...</span></div>
-    <div class="sub-time" id="upd-time">Загрузка метеоданных...</div>
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
   </div>
-  <button class="icon-btn" onclick="openSettings()" aria-label="Настройки">⚙️</button>
-</div>
+  <canvas id="weather-fx"></canvas>
 
-<div id="status-banner" class="notice">
-  <span>ℹ️</span>
-  <span id="status-text">Подключение к метеосерверам...</span>
-</div>
-
-<div id="loader" class="loader">Сбор прогнозов Apple, Gismeteo и Яндекс...</div>
-
-<div id="view-apple" class="view"></div>
-<div id="view-gismeteo" class="view"></div>
-<div id="view-yandex" class="view"></div>
-<div id="view-summary" class="view"></div>
-
-<nav class="dock">
-  <div class="dock-pill" id="dock-pill"></div>
-  <button class="tab-btn active" onclick="switchTab(0,'apple')"><span class="tab-ico"></span><span>Apple</span></button>
-  <button class="tab-btn" onclick="switchTab(1,'gismeteo')"><span class="tab-ico">🌤</span><span>Gismeteo</span></button>
-  <button class="tab-btn" onclick="switchTab(2,'yandex')"><span class="tab-ico">🟡</span><span>Яндекс</span></button>
-  <button class="tab-btn" onclick="switchTab(3,'summary')"><span class="tab-ico">📊</span><span>Сводка</span></button>
-</nav>
-
-<div class="modal" id="settings-modal" onclick="if(event.target===this)closeSettings()">
-  <div class="glass modal-card">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h3 style="font-size:18px">Настройки локации</h3>
-      <button class="icon-btn" style="width:32px;height:32px;font-size:14px" onclick="closeSettings()">✕</button>
-    </div>
-    <div class="row-between">
-      <div>
-        <div style="font-weight:600;font-size:15px">Текущее местоположение</div>
-        <div style="font-size:12px;color:var(--muted)">Определять по GPS устройства</div>
-      </div>
-      <input type="checkbox" id="gps-toggle" style="width:22px;height:22px;accent-color:#38bdf8" onchange="toggleGpsMode()">
-    </div>
-    <div id="manual-box">
-      <div style="font-size:13px;color:var(--muted);margin-top:8px">Или укажите город вручную:</div>
-      <input type="text" id="city-input" placeholder="Например: Москва, Сочи, Казань..." oninput="searchCity(this.value)">
-      <div class="sug-list" id="sug-list"></div>
-    </div>
-    <button class="btn btn-sec" onclick="refreshAll()">🔄 Обновить данные сейчас</button>
-  </div>
-</div>
-
-<script>
-const STATE = {
-  tab: 'apple',
-  useGps: localStorage.getItem('w_useGps') !== 'false',
-  city: JSON.parse(localStorage.getItem('w_city') || '{"name":"Долгопрудный","lat":55.93,"lon":37.51}'),
-  data: null,
-  chartMode: 'temp'
-};
-
-const WMO = {
-  0:['Ясно','☀️','sun'],1:['Преимущественно ясно','🌤','sun'],2:['Переменная облачность','⛅️','clear'],
-  3:['Пасмурно','☁️','clear'],45:['Туман','🌫','clear'],48:['Изморозь','🌫','snow'],
-  51:['Слабая морось','🌦','rain'],53:['Морось','🌦','rain'],55:['Сильная морось','🌧','rain'],
-  61:['Небольшой дождь','🌦','rain'],63:['Дождь','🌧','rain'],65:['Сильный дождь','⛈','rain'],
-  71:['Небольшой снег','🌨','snow'],73:['Снег','❄️','snow'],75:['Сильный снег','❄️','snow'],
-  77:['Снежные зёрна','🌨','snow'],80:['Ливень','🌦','rain'],81:['Сильный ливень','🌧','rain'],
-  82:['Шквалистый ливень','⛈','rain'],85:['Снегопад','🌨','snow'],86:['Сильный снегопад','❄️','snow'],
-  95:['Гроза','⛈','rain'],96:['Гроза с градом','⛈','rain'],99:['Сильная гроза','⛈','rain']
-};
-const wmoInfo = c => WMO[c] || ['Облачно','⛅️','clear'];
-const DAYS = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
-
-function switchTab(idx, name) {
-  STATE.tab = name;
-  document.getElementById('dock-pill').style.transform = `translateX(${idx * 100}%)`;
-  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active', i===idx));
-  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
-  document.getElementById('view-'+name).classList.add('active');
-}
-
-function openSettings(){
-  document.getElementById('gps-toggle').checked = STATE.useGps;
-  document.getElementById('manual-box').style.opacity = STATE.useGps ? '0.5' : '1';
-  document.getElementById('settings-modal').classList.add('open');
-}
-function closeSettings(){document.getElementById('settings-modal').classList.remove('open');}
-
-function toggleGpsMode(){
-  STATE.useGps = document.getElementById('gps-toggle').checked;
-  localStorage.setItem('w_useGps', STATE.useGps);
-  document.getElementById('manual-box').style.opacity = STATE.useGps ? '0.5' : '1';
-  if(STATE.useGps) refreshAll();
-}
-
-let searchTimer;
-function searchCity(q){
-  clearTimeout(searchTimer);
-  const box = document.getElementById('sug-list');
-  if(q.trim().length < 2){box.innerHTML='';return;}
-  searchTimer = setTimeout(async()=>{
-    try{
-      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=ru`);
-      const j = await r.json();
-      box.innerHTML = (j.results||[]).map(c=>`
-        <div class="sug-item" onclick='selectCity(${JSON.stringify({name:c.name,lat:c.latitude,lon:c.longitude})})'>
-          <b>${c.name}</b> <span style="color:var(--muted);font-size:12px">${c.admin1||''} ${c.country||''}</span>
-        </div>`).join('');
-    }catch(e){box.innerHTML='<div style="font-size:12px;color:var(--muted)">Ошибка поиска</div>';}
-  },300);
-}
-
-function selectCity(c){
-  STATE.city = c;
-  STATE.useGps = false;
-  localStorage.setItem('w_city', JSON.stringify(c));
-  localStorage.setItem('w_useGps', 'false');
-  document.getElementById('gps-toggle').checked = false;
-  closeSettings();
-  refreshAll();
-}
-
-function getCoords(){
-  return new Promise(resolve=>{
-    if(!STATE.useGps || !navigator.geolocation){
-      document.getElementById('loc-icon').textContent = '📌';
-      return resolve(STATE.city);
-    }
-    document.getElementById('loc-icon').textContent = '📍';
-    navigator.geolocation.getCurrentPosition(
-      pos => resolve({name:'Текущая геопозиция', lat:pos.coords.latitude, lon:pos.coords.longitude}),
-      () => {
-        document.getElementById('loc-icon').textContent = '📌';
-        resolve(STATE.city);
-      },
-      {timeout:5000}
-    );
-  });
-}
-
-async function fetchModel(lat, lon, model){
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&models=${model}`+
-    `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,surface_pressure,wind_speed_10m,wind_gusts_10m`+
-    `&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m`+
-    `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
-  const r = await fetch(url);
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  return r.json();
-}
-
-function normalize(raw, label, modelTag){
-  const cur = raw.current;
-  const nowIdx = Math.max(0, raw.hourly.time.findIndex(t => new Date(t) >= new Date(Date.now() - 3600000)));
-  const hourly = [];
-  for(let i=nowIdx; i<Math.min(nowIdx+24, raw.hourly.time.length); i++){
-    hourly.push({
-      time: raw.hourly.time[i].slice(11,16),
-      temp: Math.round(raw.hourly.temperature_2m[i]),
-      rawTemp: raw.hourly.temperature_2m[i],
-      code: raw.hourly.weather_code[i],
-      pop: raw.hourly.precipitation_probability?.[i] ?? 0,
-      wind: Math.round((raw.hourly.wind_speed_10m?.[i] ?? 0)/3.6)
-    });
-  }
-  const daily = raw.daily.time.map((d,i)=>({
-    date: d,
-    day: i===0 ? 'Сегодня' : DAYS[new Date(d).getDay()],
-    code: raw.daily.weather_code[i],
-    min: Math.round(raw.daily.temperature_2m_min[i]),
-    max: Math.round(raw.daily.temperature_2m_max[i]),
-    pop: raw.daily.precipitation_probability_max?.[i] ?? 0
-  }));
-  return {
-    label, modelTag,
-    temp: Math.round(cur.temperature_2m),
-    rawTemp: cur.temperature_2m,
-    feels: Math.round(cur.apparent_temperature),
-    humidity: Math.round(cur.relative_humidity_2m),
-    pressure: Math.round(cur.surface_pressure * 0.750062),
-    wind: Math.round(cur.wind_speed_10m / 3.6),
-    gusts: Math.round((cur.wind_gusts_10m || cur.wind_speed_10m) / 3.6),
-    code: cur.weather_code,
-    popNow: hourly[0]?.pop ?? 0,
-    hourly, daily
-  };
-}
-
-async function refreshAll(){
-  document.getElementById('loader').style.display = 'block';
-  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
-  const loc = await getCoords();
-  document.getElementById('city-name').textContent = loc.name;
-
-  try{
-    const [rApple, rGis, rYa] = await Promise.all([
-      fetchModel(loc.lat, loc.lon, 'ecmwf_ifs025'),
-      fetchModel(loc.lat, loc.lon, 'icon_seamless'),
-      fetchModel(loc.lat, loc.lon, 'gfs_seamless')
-    ]);
-    STATE.data = {
-      apple: normalize(rApple, 'Apple Погода', 'Модель ECMWF IFS'),
-      gismeteo: normalize(rGis, 'Gismeteo', 'Модель DWD ICON'),
-      yandex: normalize(rYa, 'Яндекс Погода', 'Модель NOAA GFS')
-    };
-
-    const banner = document.getElementById('status-banner');
-    banner.className = 'notice';
-    document.getElementById('status-text').innerHTML =
-      `Прямые закрытые API <b>Apple, Gismeteo и Яндекс</b> недоступны без платных ключей или блокируются CORS. Данные загружены напрямую из открытых метеомоделей <b>ECMWF, DWD ICON и NOAA GFS</b>.`;
-
-    const now = new Date();
-    document.getElementById('upd-time').textContent = `Обновлено в ${now.toTimeString().slice(0,5)}`;
-
-    renderProvider('apple', STATE.data.apple);
-    renderProvider('gismeteo', STATE.data.gismeteo);
-    renderProvider('yandex', STATE.data.yandex);
-    renderSummary();
-    applyAtmosphere(STATE.data.apple.code);
-
-    document.getElementById('loader').style.display = 'none';
-    document.getElementById('view-'+STATE.tab).classList.add('active');
-  }catch(e){
-    document.getElementById('loader').textContent = 'Не удалось загрузить данные. Проверьте интернет-соединение.';
-  }
-}
-
-function renderProvider(key, d){
-  const [desc, ico] = wmoInfo(d.code);
-  const weekMin = Math.min(...d.daily.map(x=>x.min));
-  const weekMax = Math.max(...d.daily.map(x=>x.max));
-  const span = Math.max(1, weekMax - weekMin);
-
-  document.getElementById('view-'+key).innerHTML = `
-    <div class="glass hero">
-      <div class="hero-badge">${d.label} · ${d.modelTag}</div>
-      <div class="hero-temp">${d.temp > 0 ? '+'+d.temp : d.temp}°</div>
-      <div class="hero-desc">${ico} ${desc}</div>
-      <div class="hero-range">Ощущается как ${d.feels>0?'+'+d.feels:d.feels}° · Макс: ${d.daily[0].max}°, Мин: ${d.daily[0].min}°</div>
-    </div>
-
-    <div class="glass card">
-      <div class="card-title"><span>Почасовой прогноз (24 ч)</span></div>
-      <div class="hourly-scroll">
-        ${d.hourly.map((h,i)=>`
-          <div class="h-item">
-            <span class="h-time">${i===0?'Сейчас':h.time}</span>
-            <span class="h-ico">${wmoInfo(h.code)[1]}</span>
-            <span class="h-temp">${h.temp}°</span>
-            <span style="font-size:10px;color:#7dd3fc">${h.pop>15?h.pop+'%':''}</span>
-          </div>`).join('')}
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div class="glass metric-box">
-        <div class="m-lbl">💨 Ветер</div>
-        <div class="m-val">${d.wind} м/с</div>
-        <div class="m-sub">Порывы до ${d.gusts} м/с</div>
-      </div>
-      <div class="glass metric-box">
-        <div class="m-lbl">💧 Влажность</div>
-        <div class="m-val">${d.humidity}%</div>
-        <div class="m-sub">Осадки: ${d.popNow}%</div>
-      </div>
-      <div class="glass metric-box">
-        <div class="m-lbl">🌡 Давление</div>
-        <div class="m-val">${d.pressure}</div>
-        <div class="m-sub">мм рт. ст.</div>
-      </div>
-      <div class="glass metric-box">
-        <div class="m-lbl">🎯 Ощущение</div>
-        <div class="m-val">${d.feels>0?'+'+d.feels:d.feels}°</div>
-        <div class="m-sub">Разница ${d.feels - d.temp}°</div>
-      </div>
-    </div>
-
-    <div class="glass card">
-      <div class="card-title"><span>Прогноз на 7 дней</span></div>
-      ${d.daily.map(day=>{
-        const left = ((day.min - weekMin)/span)*100;
-        const width = Math.max(8, ((day.max - day.min)/span)*100);
-        return `<div class="day-row">
-          <span class="day-name">${day.day}</span>
-          <span style="font-size:18px;text-align:center">${wmoInfo(day.code)[1]}</span>
-          <span class="day-pop">${day.pop>10?day.pop+'%':''}</span>
-          <div style="display:flex;align-items:center;gap:8px">
-            <span class="t-min">${day.min}°</span>
-            <div class="bar-bg" style="flex:1"><div class="bar-fill" style="left:${left}%;width:${width}%"></div></div>
-          </div>
-          <span class="t-max">${day.max}°</span>
-        </div>`;
-      }).join('')}
-    </div>`;
-}
-
-function renderSummary(){
-  const {apple:a, gismeteo:g, yandex:y} = STATE.data;
-  const list = [
-    {name:'Apple', color:'var(--c-apple)', d:a},
-    {name:'Gismeteo', color:'var(--c-gis)', d:g},
-    {name:'Яндекс', color:'var(--c-ya)', d:y}
-  ];
-
-  const avg = arr => arr.reduce((s,v)=>s+v,0)/arr.length;
-  const avgTemp = avg([a.rawTemp, g.rawTemp, y.rawTemp]);
-  const avgTempR = Math.round(avgTemp);
-  const avgFeels = Math.round(avg([a.feels, g.feels, y.feels]));
-  const avgWind = Math.round(avg([a.wind, g.wind, y.wind]));
-  const avgGusts = Math.round(avg([a.gusts, g.gusts, y.gusts]));
-  const avgHum = Math.round(avg([a.humidity, g.humidity, y.humidity]));
-  const avgPress = Math.round(avg([a.pressure, g.pressure, y.pressure]));
-  const avgPop = Math.round(avg([a.popNow, g.popNow, y.popNow]));
-
-  const minNow = Math.min(a.temp, g.temp, y.temp);
-  const maxNow = Math.max(a.temp, g.temp, y.temp);
-  const spread = maxNow - minNow;
-
-  // Deviations ("Кто насколько приврал")
-  const devs = list.map(s=>{
-    const diff = +(s.d.rawTemp - avgTemp).toFixed(1);
-    let badge = `<span class="pill pill-ok">В яблочко (${diff>=0?'+':''}${diff}°)</span>`;
-    if(diff >= 0.8) badge = `<span class="pill pill-warm">Теплее среднего на +${diff}°</span>`;
-    else if(diff <= -0.8) badge = `<span class="pill pill-cold">Холоднее среднего на ${diff}°</span>`;
-    return {...s, diff, badge};
-  });
-
-  // 7-day consensus
-  const weekDays = a.daily.map((_, idx)=>{
-    const dA = a.daily[idx], dG = g.daily[idx], dY = y.daily[idx];
-    const min = Math.round(avg([dA.min, dG.min, dY.min]));
-    const max = Math.round(avg([dA.max, dG.max, dY.max]));
-    const pop = Math.round(avg([dA.pop, dG.pop, dY.pop]));
-    const wetCount = [dA.pop, dG.pop, dY.pop].filter(p=>p>=40).length;
-    return {day:dA.day, code:dA.code, min, max, pop, wetCount, dA, dG, dY};
-  });
-  const wMin = Math.min(...weekDays.map(x=>x.min));
-  const wMax = Math.max(...weekDays.map(x=>x.max));
-  const wSpan = Math.max(1, wMax - wMin);
-
-  document.getElementById('view-summary').innerHTML = `
-    <div class="glass hero">
-      <div class="hero-badge">📊 Консенсус 3 сервисов · Разброс ${spread}°</div>
-      <div class="hero-temp">${avgTempR > 0 ? '+'+avgTempR : avgTempR}°</div>
-      <div class="hero-desc">${wmoInfo(a.code)[1]} Среднее по Apple, Gismeteo и Яндекс</div>
-      <div class="hero-range">Ощущается как ${avgFeels>0?'+'+avgFeels:avgFeels}° · Коридор сейчас: ${minNow}° … ${maxNow}°</div>
-    </div>
-
-    <div class="glass card">
-      <div class="card-title">
-        <span>График на 24 часа</span>
-        <div style="display:flex;gap:6px">
-          <button class="s-badge" style="color:#fff;border:1px solid ${STATE.chartMode==='temp'?'#fff':'transparent'}" onclick="setChartMode('temp')">Темп °</button>
-          <button class="s-badge" style="color:#fff;border:1px solid ${STATE.chartMode==='pop'?'#fff':'transparent'}" onclick="setChartMode('pop')">Осадки %</button>
-          <button class="s-badge" style="color:#fff;border:1px solid ${STATE.chartMode==='wind'?'#fff':'transparent'}" onclick="setChartMode('wind')">Ветер</button>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="header-main">
+        <div>
+          <div class="city-title" id="city-title">Загрузка...</div>
+          <div class="city-sub" id="city-sub">Обновление данных</div>
         </div>
+        <button class="glass-icon-btn" id="btn-settings" aria-label="Настройки">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
       </div>
-      <div class="legend">
-        <div class="leg-item"><span class="dot" style="background:#fff"></span>Среднее</div>
-        <div class="leg-item"><span class="dot" style="background:var(--c-apple)"></span>Apple</div>
-        <div class="leg-item"><span class="dot" style="background:var(--c-gis)"></span>Gismeteo</div>
-        <div class="leg-item"><span class="dot" style="background:var(--c-ya)"></span>Яндекс</div>
+      <div class="city-strip" id="city-strip"></div>
+    </header>
+
+    <main id="content" class="content-area">
+      <div class="glass-card loader-card">Получаем прогноз по трём моделям...</div>
+    </main>
+  </div>
+
+  <nav class="glass-dock" id="dock">
+    <div class="dock-pill" id="dock-pill"></div>
+    <button class="dock-btn active" data-tab="apple">
+      <span class="dock-ico ico-apple"></span>
+      <span class="dock-lbl">Apple</span>
+    </button>
+    <button class="dock-btn" data-tab="gismeteo">
+      <span class="dock-ico ico-gis">
+        <svg width="20" height="20" viewBox="0 0 24 24">
+          <rect width="24" height="24" rx="6" fill="#1E88E5"/>
+          <circle cx="15.5" cy="8.5" r="4" fill="#FFD600"/>
+          <path d="M3 16.5c2.5-2 5.5-2 8 0s5.5 2 10 0v4.5H3v-4.5z" fill="#64B5F6"/>
+        </svg>
+      </span>
+      <span class="dock-lbl">Gismeteo</span>
+    </button>
+    <button class="dock-btn" data-tab="yandex">
+      <span class="dock-ico ico-ya">
+        <svg width="20" height="20" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="11" fill="#FC3F1D"/>
+          <path d="M13.6 6.5h-1.8c-2 0-3.3 1.1-3.3 2.9 0 1.3.6 2.1 1.8 2.6L8 17.5h2l2.1-5h1.5v5h1.9v-11h-1.9zm0 4.5h-1.3c-1.1 0-1.8-.6-1.8-1.6 0-1 .7-1.5 1.8-1.5h1.3v3.1z" fill="#fff"/>
+        </svg>
+      </span>
+      <span class="dock-lbl">Яндекс</span>
+    </button>
+    <button class="dock-btn" data-tab="summary">
+      <span class="dock-ico ico-sum">
+        <svg width="20" height="20" viewBox="0 0 24 24">
+          <defs>
+            <linearGradient id="sumGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38BDF8"/>
+              <stop offset="50%" stop-color="#818CF8"/>
+              <stop offset="100%" stop-color="#F472B6"/>
+            </linearGradient>
+          </defs>
+          <rect width="24" height="24" rx="7" fill="url(#sumGrad)"/>
+          <rect x="5.5" y="11" width="3" height="7" rx="1.5" fill="#fff"/>
+          <rect x="10.5" y="6" width="3" height="12" rx="1.5" fill="#fff"/>
+          <rect x="15.5" y="9" width="3" height="9" rx="1.5" fill="#fff" fill-opacity="0.85"/>
+        </svg>
+      </span>
+      <span class="dock-lbl">Сводка</span>
+    </button>
+  </nav>
+
+  <!-- Шторка деталей дня -->
+  <div class="sheet-backdrop" id="day-backdrop">
+    <div class="glass-sheet" id="day-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title" id="day-sheet-title">День недели</div>
+          <div class="sheet-sub" id="day-sheet-sub">Подробный прогноз</div>
+        </div>
+        <button class="glass-close-btn" id="day-sheet-close">✕</button>
       </div>
-      <div class="scrub-tip" id="scrub-tip">Нажмите или проведите пальцем по графику для деталей</div>
-      <div class="chart-wrap" id="chart-wrap"></div>
+      <div id="day-sheet-body" class="sheet-body"></div>
     </div>
+  </div>
 
-    <div class="glass card">
-      <div class="card-title"><span>Кто насколько отклоняется сейчас</span></div>
-      ${devs.map(s=>`
-        <div class="dev-row">
-          <div style="display:flex;align-items:center;gap:8px">
-            <span class="dot" style="background:${s.color}"></span>
-            <b>${s.name}</b>
-            <span style="font-size:16px;font-weight:700">${s.d.temp>0?'+'+s.d.temp:s.d.temp}°</span>
-          </div>
-          ${s.badge}
-        </div>`).join('')}
-    </div>
-
-    <div class="grid-2">
-      <div class="glass metric-box">
-        <div class="m-lbl">💨 Средний ветер</div>
-        <div class="m-val">${avgWind} м/с</div>
-        <div class="m-sub">Мин ${Math.min(a.wind,g.wind,y.wind)} – Макс ${Math.max(a.wind,g.wind,y.wind)} м/с (порывы ${avgGusts})</div>
+  <!-- Шторка настроек и городов -->
+  <div class="sheet-backdrop" id="settings-backdrop">
+    <div class="glass-sheet" id="settings-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title">Города и локация</div>
+          <div class="sheet-sub">Сохраняются в памяти устройства</div>
+        </div>
+        <button class="glass-close-btn" id="settings-close">✕</button>
       </div>
-      <div class="glass metric-box">
-        <div class="m-lbl">🌧 Вероятность осадков</div>
-        <div class="m-val">${avgPop}%</div>
-        <div class="m-sub">A:${a.popNow}% · G:${g.popNow}% · Я:${y.popNow}%</div>
-      </div>
-      <div class="glass metric-box">
-        <div class="m-lbl">💧 Средняя влажность</div>
-        <div class="m-val">${avgHum}%</div>
-        <div class="m-sub">Коридор ${Math.min(a.humidity,g.humidity,y.humidity)}–${Math.max(a.humidity,g.humidity,y.humidity)}%</div>
-      </div>
-      <div class="glass metric-box">
-        <div class="m-lbl">🌡 Среднее давление</div>
-        <div class="m-val">${avgPress}</div>
-        <div class="m-sub">мм рт. ст. (${Math.min(a.pressure,g.pressure,y.pressure)}–${Math.max(a.pressure,g.pressure,y.pressure)})</div>
+      <div class="sheet-body">
+        <div class="search-row">
+          <input type="text" id="city-input" class="glass-input" placeholder="Найти город (например, Сочи)..." />
+          <button id="city-search-btn" class="glass-action-btn">Найти</button>
+        </div>
+        <div id="search-results" class="search-results"></div>
+        <div class="section-label">Мои города</div>
+        <div id="saved-cities-list" class="saved-list"></div>
       </div>
     </div>
+  </div>
 
-    <div class="glass card">
-      <div class="card-title"><span>Сводка по дням недели (7 дней)</span></div>
-      ${weekDays.map(d=>{
-        const left = ((d.min - wMin)/wSpan)*100;
-        const width = Math.max(8, ((d.max - d.min)/wSpan)*100);
-        return `<div class="sum-day">
-          <div class="sum-day-top">
-            <span class="day-name">${d.day}</span>
-            <span style="font-size:18px;text-align:center">${wmoInfo(d.code)[1]}</span>
-            <span class="day-pop">${d.pop>10?d.pop+'%':''}</span>
-            <div style="display:flex;align-items:center;gap:6px">
-              <span class="t-min">${d.min}°</span>
-              <div class="bar-bg" style="flex:1"><div class="bar-fill" style="left:${left}%;width:${width}%"></div></div>
-            </div>
-            <span class="t-max">${d.max}°</span>
-          </div>
-          <div class="sum-badges">
-            <span class="s-badge"> ${d.dA.min}°/${d.dA.max}°</span>
-            <span class="s-badge">G ${d.dG.min}°/${d.dG.max}°</span>
-            <span class="s-badge">Я ${d.dY.min}°/${d.dY.max}°</span>
-            ${d.wetCount>0?`<span class="s-badge" style="color:#7dd3fc">Осадки: ${d.wetCount}/3</span>`:''}
-          </div>
-        </div>`;
-      }).join('')}
-    </div>`;
-
-  drawChart();
-}
-
-function setChartMode(m){
-  STATE.chartMode = m;
-  renderSummary();
-}
-
-function drawChart(){
-  const wrap = document.getElementById('chart-wrap');
-  if(!wrap || !STATE.data) return;
-  const {apple:a, gismeteo:g, yandex:y} = STATE.data;
-  const key = STATE.chartMode;
-  const unit = key==='temp'?'°':(key==='pop'?'%':' м/с');
-  const len = Math.min(24, a.hourly.length, g.hourly.length, y.hourly.length);
-
-  const sA = a.hourly.slice(0,len).map(x=>x[key]);
-  const sG = g.hourly.slice(0,len).map(x=>x[key]);
-  const sY = y.hourly.slice(0,len).map(x=>x[key]);
-  const sAvg = sA.map((_,i)=>+((sA[i]+sG[i]+sY[i])/3).toFixed(1));
-
-  const all = [...sA, ...sG, ...sY];
-  let minV = Math.min(...all), maxV = Math.max(...all);
-  if(key==='pop'){minV=0;maxV=100;}
-  if(maxV === minV){maxV += 2; minV -= 2;}
-
-  const W = 340, H = 150, padT = 16, padB = 24;
-  const toX = i => (i / (len - 1)) * W;
-  const toY = v => padT + (1 - (v - minV)/(maxV - minV)) * (H - padT - padB);
-
-  const path = arr => arr.map((v,i)=>`${i===0?'M':'L'}${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(' ');
-  const area = `${path(sAvg)} L${W},${H-padB} L0,${H-padB} Z`;
-
-  const ticks = [0, 6, 12, 18, 23].filter(i=>i<len);
-
-  wrap.innerHTML = `
-    <svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="avgGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35"/>
-          <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0"/>
-        </linearGradient>
-      </defs>
-      <path d="${area}" fill="url(#avgGrad)"/>
-      <path d="${path(sA)}" fill="none" stroke="var(--c-apple)" stroke-width="1.6" stroke-dasharray="3 3"/>
-      <path d="${path(sG)}" fill="none" stroke="var(--c-gis)" stroke-width="1.6" stroke-dasharray="3 3"/>
-      <path d="${path(sY)}" fill="none" stroke="var(--c-ya)" stroke-width="1.6" stroke-dasharray="3 3"/>
-      <path d="${path(sAvg)}" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
-      ${ticks.map(i=>`<text x="${toX(i)}" y="${H-6}" fill="rgba(255,255,255,0.65)" font-size="10" text-anchor="middle">${a.hourly[i].time}</text>`).join('')}
-      <line id="scrub-line" x1="0" y1="${padT}" x2="0" y2="${H-padB}" stroke="#fff" stroke-width="1.2" stroke-dasharray="2 2" opacity="0"/>
-      <circle id="scrub-dot" cx="0" cy="0" r="4.5" fill="#fff" opacity="0"/>
-    </svg>`;
-
-  const updateScrub = clientX => {
-    const rect = wrap.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    const idx = Math.round(ratio * (len - 1));
-    const line = document.getElementById('scrub-line');
-    const dot = document.getElementById('scrub-dot');
-    line.setAttribute('x1', toX(idx)); line.setAttribute('x2', toX(idx)); line.setAttribute('opacity', '1');
-    dot.setAttribute('cx', toX(idx)); dot.setAttribute('cy', toY(sAvg[idx])); dot.setAttribute('opacity', '1');
-
-    document.getElementById('scrub-tip').innerHTML = `
-      <b>${a.hourly[idx].time}</b>
-      <span>Ср: <b>${sAvg[idx]}${unit}</b></span>
-      <span style="color:var(--c-apple)"> ${sA[idx]}${unit}</span>
-      <span style="color:var(--c-gis)">G ${sG[idx]}${unit}</span>
-      <span style="color:var(--c-ya)">Я ${sY[idx]}${unit}</span>`;
-  };
-
-  wrap.addEventListener('pointerdown', e => updateScrub(e.clientX));
-  wrap.addEventListener('pointermove', e => { if(e.buttons || e.pointerType==='touch') updateScrub(e.clientX); });
-}
-
-/* Weather Canvas FX */
-let fxType = 'clear';
-function applyAtmosphere(code){
-  const t = wmoInfo(code)[2];
-  document.body.className = 'theme-' + t;
-  fxType = t;
-}
-
-(function initFx(){
-  const c = document.getElementById('fx-canvas');
-  const ctx = c.getContext('2d');
-  let W, H;
-  const resize = ()=>{W = c.width = window.innerWidth; H = c.height = window.innerHeight;};
-  resize(); window.addEventListener('resize', resize);
-
-  const pts = Array.from({length:65}, ()=>({
-    x:Math.random()*1200, y:Math.random()*900,
-    r:1+Math.random()*2.5, v:1+Math.random()*3, drift:(Math.random()-0.5)*0.8
-  }));
-
-  function loop(){
-    ctx.clearRect(0,0,W,H);
-    if(fxType==='rain' || fxType==='snow'){
-      ctx.fillStyle = fxType==='snow' ? 'rgba(255,255,255,0.65)' : 'rgba(125,211,252,0.45)';
-      ctx.strokeStyle = 'rgba(125,211,252,0.45)';
-      ctx.lineWidth = 1.2;
-      for(const p of pts){
-        if(fxType==='snow'){
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
-          p.y += p.v * 0.6; p.x += p.drift;
-        }else{
-          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x-2, p.y+12); ctx.stroke();
-          p.y += p.v * 3.2; p.x -= 0.6;
-        }
-        if(p.y > H){p.y = -15; p.x = Math.random()*W;}
-        if(p.x > W) p.x = 0; if(p.x < 0) p.x = W;
-      }
-    }
-    requestAnimationFrame(loop);
-  }
-  loop();
-})();
-
-refreshAll();
-</script>
+  <script src="core.js"></script>
+  <script src="charts.js"></script>
+  <script src="ui.js"></script>
 </body>
 </html>
