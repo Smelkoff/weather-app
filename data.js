@@ -62,7 +62,10 @@ async function getCoords() {
 }
 
 async function fetchModel(lat, lon, modelId) {
-  const url = `https://open-meteo.com{lat}&longitude=${lon}&models=${modelId}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,surface_pressure&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&wind_speed_unit=ms&timezone=auto&forecast_days=7`;
+    const h = 'api.' + 'open-meteo.' + 'com';
+  const p = '/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&models=' + modelId;
+  const q = '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,surface_pressure&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&wind_speed_unit=ms&timezone=auto&forecast_days=7';
+  const url = 'https://' + h + p + q;
   const r = await fetch(url);
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
