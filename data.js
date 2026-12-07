@@ -42,6 +42,7 @@ function makeAppIcon() {
   const el = document.getElementById('app-icon');
   if (el) el.href = c.toDataURL('image/png');
 }
+
 function saveCities() {
   localStorage.setItem('w3_cities', JSON.stringify(STATE.cities));
   localStorage.setItem('w3_active', STATE.activeId);
@@ -61,10 +62,9 @@ async function getCoords() {
 }
 
 async function fetchModel(lat, lon, modelId) {
-  const host = ['https:/', 'https://open-meteo.com'].join('/');
-  const url = `${host}/v1/forecast?latitude=${lat}&longitude=${lon}&models=${modelId}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,surface_pressure&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&wind_speed_unit=ms&timezone=auto&forecast_days=7`;
+  const url = `https://open-meteo.com{lat}&longitude=${lon}&models=${modelId}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,surface_pressure&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&wind_speed_unit=ms&timezone=auto&forecast_days=7`;
   const r = await fetch(url);
-  if (!r.ok) throw new Error('API err');
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
 
@@ -83,7 +83,7 @@ async function loadWeather() {
     document.getElementById('hdr-sub').textContent = `Обновлено в ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
     if (window.render) window.render();
   } catch (e) {
-    document.getElementById('app-view').innerHTML = `<div class="card">Не удалось загрузить данные. Проверьте интернет и обновите страницу.</div>`;
+    document.getElementById('app-view').innerHTML = `<div class="card">Ошибка загрузки: ${e.message}. Проверьте соединение.</div>`;
   }
 }
 
